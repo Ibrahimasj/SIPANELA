@@ -5,6 +5,7 @@ export default function Step3({
     setAgreedToAccuracy,
     agreedToRisk,
     setAgreedToRisk,
+    isSubmitting,
     onPrevious
 }) {
     return (
@@ -40,8 +41,8 @@ export default function Step3({
                     <button type="button" onClick={onPrevious} className="rounded-lg border border-[#DCE5EE] bg-white px-4 py-2.5 text-sm font-medium text-[#263D58] transition-colors hover:bg-[#F7F9FB]">
                         ← Sebelumnya: Ubah Lokasi
                     </button>
-                    <button type="submit" disabled={!agreedToAccuracy || !agreedToRisk} className="rounded-lg bg-[#0B3C65] px-6 py-2.5 text-sm font-semibold text-white shadow-[0_2px_4px_rgba(11,60,101,0.22)] transition-colors hover:bg-[#082F50] disabled:cursor-not-allowed disabled:opacity-50">
-                        Kirim Laporan
+                    <button type="submit" disabled={!agreedToAccuracy || !agreedToRisk || isSubmitting} className="rounded-lg bg-[#0B3C65] px-6 py-2.5 text-sm font-semibold text-white shadow-[0_2px_4px_rgba(11,60,101,0.22)] transition-colors hover:bg-[#082F50] disabled:cursor-not-allowed disabled:opacity-50">
+                        {isSubmitting ? 'Mengirim...' : 'Kirim Laporan'}
                     </button>
                 </div>
             </div>

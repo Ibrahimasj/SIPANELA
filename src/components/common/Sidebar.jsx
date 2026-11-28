@@ -20,7 +20,13 @@ const menuItems = [
 			{ to: '/dashboard/kategori', label: 'Kelola Kategori', icon: 'tags-fill' },
 			{ to: '/dashboard/artikel', label: 'Kelola Artikel', icon: 'file-earmark-post-fill' },
 		]
-	}
+	},
+	{
+		title: 'Menu Pengguna',
+		links: [
+			{ to: '/dashboard/pengguna', label: 'Kelola Pengguna', icon: 'users-round' },
+		]
+	},
 ];
 
 export default function Sidebar() {

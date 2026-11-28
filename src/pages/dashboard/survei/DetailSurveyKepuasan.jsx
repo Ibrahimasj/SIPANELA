@@ -99,24 +99,30 @@ export default function DetailSurveyKepuasan() {
 								>
 									{[1, 2, 3, 4, 5].map((rating) => (
 										<label key={rating} className="cursor-pointer">
-											<input
-												type="radio"
-												name={`rating-${questionIndex}`}
-												value={rating}
-												checked={ratings[questionIndex] === rating}
-												onChange={() => updateRating(questionIndex, rating)}
-												required
-												className="peer sr-only"
-											/>
-											<span className="flex h-10 items-center justify-center rounded-md border border-[#d5dfeb] bg-white text-[14px] font-medium text-[#53647a] transition-colors peer-checked:border-[#0B3C65] peer-checked:bg-[#0B3C65] peer-checked:text-white peer-focus-visible:outline peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#0B3C65]">
-												{rating}
-											</span>
+											<div className="flex-col text-center">
+												<div>
+													<input
+														type="radio"
+														name={`rating-${questionIndex}`}
+														value={rating}
+														checked={ratings[questionIndex] === rating}
+														onChange={() => updateRating(questionIndex, rating)}
+														required
+														className="peer sr-only"
+													/>
+													<span className="flex h-10 items-center justify-center rounded-md border border-[#d5dfeb] bg-white text-[14px] font-medium text-[#53647a] transition-colors peer-checked:border-[#0B3C65] peer-checked:bg-[#0B3C65] peer-checked:text-white peer-focus-visible:outline peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#0B3C65]">
+														{rating}
+													</span>
+												</div>
+												<span className='text-[12px] text-[#8292a5] mt-1'>
+													{rating == 1 ? "Sangat Tidak Puas" 
+													: rating == 2 ? "Tidak Puas"
+													: rating == 3 ? "Cukup Puas"
+													: rating == 4 ? "Puas"
+													: rating == 5 ? 'Sangat Puas' : ''} </span>
+											</div>
 										</label>
 									))}
-								</div>
-								<div className="mt-1 flex justify-between text-[12px] text-[#8292a5]">
-									<span>Tidak Puas</span>
-									<span>Sangat Puas</span>
 								</div>
 							</fieldset>
 						))}

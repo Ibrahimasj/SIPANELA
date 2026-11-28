@@ -100,6 +100,18 @@ export function getIncomingReports() {
 		: api.get('/reports').then((response) => response.data);
 }
 
+export function createReport(report) {
+	const formData = new FormData();
+
+	Object.entries(report).forEach(([key, value]) => {
+		if (value !== null && value !== undefined) {
+			formData.append(key, value);
+		}
+	});
+
+	return api.post('/reports', formData).then((response) => response.data);
+}
+
 export function getReportFilterCategories() {
 	return USE_MOCK
 		? withMockDelay(REPORT_FILTER_CATEGORIES)

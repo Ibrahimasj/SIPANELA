@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import Logo from '../../assets/logo_sipanela.svg';
-import Icon from '../../components/common/Icon';
-import { login } from '../../services/authService.js';
-import Toast from '../../components/common/Toast.jsx';
+import Logo from '../../../assets/logo_sipanela.svg';
+import Icon from '../../../components/common/Icon.jsx';
+import { login } from '../../../services/authService.js';
+import Toast from '../../../components/common/Toast.jsx';
 
 export default function Login() {
     const [showPassword, setShowPassword] = useState(false);
@@ -161,7 +161,9 @@ export default function Login() {
                         <p id="password-error" className="mt-1 text-xs text-red-600">{validationErrors.password}</p>
                     )}
 
-                    <button type="submit" disabled={isSubmitting} className="h-12 mt-6 w-full rounded-full bg-[#0D416A] font-bold text-white transition-colors hover:bg-[#092F4D] disabled:cursor-not-allowed disabled:opacity-70">
+                    <Link to="/lupa-password" className="block text-[12px] mt-5 hover:underline text-right text-[#1A9CC8]">Lupa Password?</Link>
+
+                    <button type="submit" disabled={isSubmitting} className="h-12 mt-5 w-full rounded-full bg-[#0D416A] font-bold text-white transition-colors hover:bg-[#092F4D] disabled:cursor-not-allowed disabled:opacity-70">
                         {isSubmitting ? 'Memproses...' : 'Login'}
                     </button>
                 </form>

@@ -51,7 +51,7 @@ export default function FormKategori({ mode = 'create', initialValues = {} }) {
 					</p>
 				</div>
 
-				<form onSubmit={handleSubmit} className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+				<form onSubmit={handleSubmit} className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
 					<label htmlFor="nama-kategori" className="block text-sm font-semibold text-slate-700">
 						Nama Kategori <span className="text-rose-500">*</span>
 					</label>

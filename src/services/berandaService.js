@@ -1,5 +1,7 @@
 import { withMockDelay } from './mockUtils.js';
 
+const USE_MOCK = true;
+
 export const EDUCATION_ARTICLES = [
 	{
 		category: 'Fisiologis · DOPSI · SARAF',
@@ -78,7 +80,9 @@ export const HERO_IMAGES = [
 ];
 
 export function getEducationArticles() {
-	return withMockDelay(EDUCATION_ARTICLES);
+	return USE_MOCK
+		? withMockDelay(EDUCATION_ARTICLES)
+		: api.get('/education').then((response) => response.data);
 }
 
 export function getPreventionPillars() {

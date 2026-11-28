@@ -5,6 +5,8 @@ import Step1 from './Step1.jsx';
 import Step2 from './Step2.jsx';
 import Step3 from './Step3.jsx';
 import Step4 from './Step4.jsx';
+import Toast from '../../../components/common/Toast.jsx';
+import { createReport } from '../../../services/reportService.js';
 
 export default function Lapor() {
     const [step, setStep] = useState(1);
@@ -19,6 +21,13 @@ export default function Lapor() {
     const [agreedToAccuracy, setAgreedToAccuracy] = useState(false);
     const [agreedToRisk, setAgreedToRisk] = useState(false);
     const [submittedAt, setSubmittedAt] = useState(null);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [toast, setToast] = useState({
+        isOpen: false,
+        type: 'error',
+        title: '',
+        message: '',
+    });
     const fileInputRef = useRef(null);
 
     const selectFile = (file) => {
@@ -51,21 +60,50 @@ export default function Lapor() {
         setAgreedToRisk(false);
     };
 
-    const handleSubmit = (event) => {
+    const handleSubmit = async (event) => {
         event.preventDefault();
 
         if (step === 1) {
             setStep(2);
         } else if (step === 2) {
             setStep(3);
-        } else if (step === 3) {
-            setSubmittedAt(new Date());
-            setStep(4);
+        } else if (step === 3 && !isSubmitting) {
+            setIsSubmitting(true);
+
+            try {
+                await createReport({
+                    category,
+                    description,
+                    dateTime,
+                    zone,
+                    specificLocation,
+                    attachment: selectedFile,
+                });
+                setSubmittedAt(new Date());
+                setStep(4);
+            } catch (error) {
+                setToast({
+                    isOpen: true,
+                    type: 'error',
+                    title: 'Laporan Gagal Dikirim!',
+                    message: error.response?.data?.message ||
+                        'Gagal mengirim laporan. Silakan coba kembali.',
+                });
+            } finally {
+                setIsSubmitting(false);
+            }
         }
     };
 
     return (
         <div className="min-h-screen flex flex-col bg-[#F1F6FA] text-base text-[#102B49]">
+            <Toast
+                isOpen={toast.isOpen}
+                type={toast.type}
+                title={toast.title}
+                message={toast.message}
+                onClose={() => setToast((currentToast) => ({ ...currentToast, isOpen: false }))}
+            />
             <Navbar activePage="Pelaporan" reporter />
 
             <main className="w-full flex-1 px-6 pb-12 pt-8">
@@ -120,6 +158,7 @@ export default function Lapor() {
                                 setAgreedToAccuracy={setAgreedToAccuracy}
                                 agreedToRisk={agreedToRisk}
                                 setAgreedToRisk={setAgreedToRisk}
+                                isSubmitting={isSubmitting}
                                 onPrevious={() => setStep(2)}
                             />
                         ) : (

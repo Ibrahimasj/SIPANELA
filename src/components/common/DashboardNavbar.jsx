@@ -206,6 +206,14 @@ export default function DashboardNavbar() {
                                     <Icon name="user" className="w-4 h-4 text-[#0B3C65]" />
                                     <span>Lihat Profil</span>
                                 </Link>
+                                <Link
+                                    to="/dashboard/ubah-password"
+                                    onClick={() => setIsOpen(false)}
+                                    className="flex items-center space-x-3 py-3 px-2 text-[#0B3C65] font-semibold text-sm hover:bg-gray-50 rounded-lg transition-colors border-b border-gray-100"
+                                >
+                                    <Icon name="lock-keyhole" className="w-4 h-4 text-[#0B3C65]" />
+                                    <span>Ubah Password</span>
+                                </Link>
 
                                 <button
                                     onClick={() => {
