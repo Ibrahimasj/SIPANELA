@@ -33,13 +33,13 @@ export default function Lapor() {
     const selectFile = (file) => {
         if (!file) return;
 
-        const allowedTypes = ['image/jpeg', 'image/png', 'video/mp4'];
+        const allowedTypes = ['image/jpeg', 'image/png'];
         if (!allowedTypes.includes(file.type)) {
-            setFileError('Format file harus JPG, PNG, atau MP4.');
+            setFileError('Format file harus JPG, PNG, atau JPEG.');
             return;
         }
         if (file.size > 25 * 1024 * 1024) {
-            setFileError('Ukuran file maksimal 25 MB.');
+            setFileError('Ukuran file maksimal 10 MB.');
             return;
         }
 

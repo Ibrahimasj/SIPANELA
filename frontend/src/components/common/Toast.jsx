@@ -6,7 +6,7 @@ const Toast = ({
     message,
     isOpen,
     onClose,
-    duration = 3000,
+    duration = 4000,
 }) => {
     const [isVisible, setIsVisible] = useState(false);
 
@@ -118,7 +118,7 @@ const Toast = ({
             {duration > 0 && (
                 <div className={`w-full h-1 ${config.progressTrack}`}>
                     <div
-                        className={`h-full w-full origin-left transition-transform ease-linear duration-3000 ${config.progressBar
+                        className={`h-full w-full origin-left transition-transform ease-linear duration-4000 ${config.progressBar
                             } ${isVisible ? "scale-x-0" : "scale-x-100"}`}
                     />
                 </div>

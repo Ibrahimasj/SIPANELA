@@ -91,11 +91,11 @@ export default function Step1({
 
                 <div className="mt-6">
                     <label className="block text-sm font-semibold text-[#172B45]">Unggah Bukti Pendukung (Opsional)</label>
-                    <p className="mt-1 text-xs text-[#71849B]">Format yang didukung: JPG, PNG, MP4 (Maks. 25MB per berkas).</p>
+                    <p className="mt-1 text-xs text-[#71849B]">Format yang didukung: JPG, PNG, JPEG (Maks. 10MB per berkas).</p>
                     <input
                         ref={fileInputRef}
                         type="file"
-                        accept=".jpg,.jpeg,.png,.mp4,image/jpeg,image/png,video/mp4"
+                        accept=".jpg,.jpeg,.png,image/jpeg,image/png"
                         className="sr-only"
                         aria-label="Pilih file bukti pendukung"
                         onChange={(event) => selectFile(event.target.files?.[0])}

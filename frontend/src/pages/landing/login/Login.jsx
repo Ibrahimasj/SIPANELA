@@ -59,21 +59,26 @@ export default function Login() {
                 password: values.password,
             });
             
-            // message toast ambil dari response
-            setToast({
-                isOpen: true,
-                type: "success",
-                title: "Login Berhasil!",
-                message: "Anda berhasil login",
-            });
+            if(response.status == "success"){
+                setToast({
+                    isOpen: true,
+                    type: "success",
+                    title: "Login Berhasil!",
+                    message: response.message,
+                });
 
-            navigate('/dashboard');
+                setTimeout(() => {
+                    navigate('/dashboard');
+                }, 4500);
+                
+            }
+
         } catch (error) {
             setToast({
                 isOpen: true,
                 type: "error",
                 title: "Login Gagal!",
-                message: "Ada masalah saat login. Silakan coba lagi.",
+                message: error.response.data.message,
             });
         } finally {
             setIsSubmitting(false);

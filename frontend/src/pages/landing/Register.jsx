@@ -105,26 +105,30 @@ export default function Register() {
 
         try {
             const response = await register({
-                namaLengkap: values.namaLengkap,
-                identityNumber: values.identityNumber,
+                name: values.namaLengkap,
+                username: values.identityNumber,
                 email: values.email,
-                phone: values.phone,
-                password: values.password,
+                no_hp: values.phone,
+                password: values.password
             });
 
-            // message toast ambil dari response
-            setToast({
-                isOpen: true,
-                type: "success",
-                title: "Registrasi Berhasil!",
-                message: "Anda berhasil regis. Silakan login.",
-            });
+            if(response.status == "success"){
+                setToast({
+                    isOpen: true,
+                    type: "success",
+                    title: "Registrasi Berhasil!",
+                    message: response?.message,
+                });
+
+                form.reset();
+                setPassword("");
+            }
         } catch (error) {
             setToast({
                 isOpen: true,
                 type: "error",
                 title: "Registrasi Gagal!",
-                message: "Ada masalah saat regis. Silakan coba lagi.",
+                message: error.response?.data?.message,
             });
         } finally {
             setIsSubmitting(false);
