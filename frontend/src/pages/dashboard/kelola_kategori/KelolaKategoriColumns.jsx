@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import Icon from '../../../components/common/Icon';
 
-const columns = () => [
+const columns = (onDelete) => [
 	{
 		accessorKey: 'no',
 		header: 'NO',
@@ -22,14 +22,20 @@ const columns = () => [
 		cell: (info) => (
 			<div className="flex items-center">
 				<Link
-					to={`/dashboard/kategori/${info.row.original.id}/edit`}
+					to={`/dashboard/kategori/${info.row.original.id_category}/edit`}
 					aria-label={`Edit kategori ${info.row.original.nama_kategori}`}
 					title="Edit kategori"
 					className="px-2.5 py-1 text-slate-600 hover:text-[#0B3C65]"
 				>
 					<Icon name="pencil" />
 				</Link>
-				<button className="px-2.5 py-1">
+				<button
+					type="button"
+					onClick={() => onDelete(info.row.original)}
+					aria-label={`Hapus kategori ${info.row.original.nama_kategori}`}
+					title="Hapus kategori"
+					className="px-2.5 py-1 text-slate-600 hover:text-rose-600"
+				>
 					<Icon name="trash" />
 				</button>
 			</div>

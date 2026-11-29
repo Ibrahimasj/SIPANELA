@@ -43,7 +43,8 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Beranda />} />
           <Route path="/edukasi" element={<Edukasi />} />
-          <Route path="/edukasi/artikel" element={<ArtikelDetail />} />
+          <Route path="/edukasi/artikel" element={<Navigate to="/edukasi" replace />} />
+          <Route path="/edukasi/artikel/:id" element={<ArtikelDetail />} />
           <Route path="/lapor" element={protect(<Lapor />)} />
           <Route path="/login" element={<Login />} />
           <Route path="/lupa-password" element={<LupaPassword />} />
@@ -65,7 +66,8 @@ export default function App() {
           <Route path="/dashboard/kategori/tambah" element={protect(<FormKategori />, SUPERADMIN)} />
           <Route path="/dashboard/kategori/:id/edit" element={protect(<FormKategori mode="edit" />, SUPERADMIN)} />
           <Route path="/dashboard/pengguna" element={protect(<KelolaPengguna />, SUPERADMIN)} />
-          <Route path="/dashboard/pengguna/:id/edit" element={protect(<FormPengguna />, SUPERADMIN)} />
+          <Route path="/dashboard/pengguna/tambah" element={protect(<FormPengguna mode="create" />, SUPERADMIN)} />
+          <Route path="/dashboard/pengguna/:id/edit" element={protect(<FormPengguna mode="edit" />, SUPERADMIN)} />
           <Route path="/dashboard/artikel" element={protect(<KelolaArtikel />, ADMIN_AND_STAFF)} />
           <Route path="/dashboard/artikel/tambah" element={protect(<FormArtikel />, ADMIN_AND_STAFF)} />
           <Route path="/dashboard/artikel/:id/edit" element={protect(<FormArtikel mode="edit" />, ADMIN_AND_STAFF)} />

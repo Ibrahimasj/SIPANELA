@@ -1,38 +1,100 @@
-import { useEffect, useState, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import DashboardLayout from '../../../components/common/DashboardLayout';
 import DataTable from '../../../components/common/DataTable';
 import KelolaArtikelColumns from './KelolaArtikelColumns';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Icon from '../../../components/common/Icon';
+import Toast from '../../../components/common/Toast.jsx';
 import {
-	ARTICLE_FILTER_CATEGORIES,
+	deleteArticle,
 	getArticleFilterCategories,
 	getArticles,
-	INITIAL_ARTICLES,
 } from '../../../services/articleService.js';
 
 export default function KelolaArtikel() {
+	const location = useLocation();
+	const navigate = useNavigate();
 	const [activeCategory, setActiveCategory] = useState('Semua Artikel');
-	const [articles, setArticles] = useState(INITIAL_ARTICLES);
-	const [categories, setCategories] = useState(ARTICLE_FILTER_CATEGORIES);
+	const [articles, setArticles] = useState([]);
+	const [categories, setCategories] = useState([]);
+	const [isLoading, setIsLoading] = useState(true);
+	const [errorMessage, setErrorMessage] = useState('');
+	const [reloadKey, setReloadKey] = useState(0);
+	const [toast, setToast] = useState(() => location.state?.toast ?? null);
 
 	useEffect(() => {
+		if (!location.state?.toast) return;
+
+		navigate(`${location.pathname}${location.search}${location.hash}`, {
+			replace: true,
+			state: null,
+		});
+	}, [location.hash, location.pathname, location.search, location.state, navigate]);
+
+	useEffect(() => {
+		let isActive = true;
+		setIsLoading(true);
+		setErrorMessage('');
+
 		Promise.all([getArticles(), getArticleFilterCategories()])
 			.then(([articleList, articleCategories]) => {
+				if (!isActive) return;
 				setArticles(articleList);
 				setCategories(articleCategories);
 			})
-			.catch((error) => console.error('Gagal memuat daftar artikel.', error));
+			.catch((error) => {
+				if (isActive) {
+					setErrorMessage(error.response?.data?.message || 'Gagal memuat daftar artikel.');
+				}
+			})
+			.finally(() => {
+				if (isActive) setIsLoading(false);
+			});
+
+		return () => {
+			isActive = false;
+		};
+	}, [reloadKey]);
+
+	const handleDelete = useCallback(async (article) => {
+		if (!window.confirm(`Hapus artikel "${article.judul}"?`)) return;
+
+		setToast(null);
+		try {
+			await deleteArticle(article.id);
+			setArticles((current) => current.filter((item) => item.id !== article.id));
+			setToast({
+				type: 'success',
+				title: 'Artikel dihapus',
+				message: 'Artikel berhasil dihapus.',
+			});
+		} catch (error) {
+			setToast({
+				type: 'error',
+				title: 'Artikel gagal dihapus',
+				message: error.response?.data?.message || 'Silakan coba kembali.',
+			});
+		}
 	}, []);
 
 	const filteredData = useMemo(() => {
 		if (activeCategory === 'Semua Artikel') {
 			return articles;
 		}
+		if (activeCategory === 'Draf') {
+			return articles.filter((item) => item.status === 'Draf');
+		}
 		return articles.filter((item) => item.kategori === activeCategory);
 	}, [activeCategory, articles]);
 
-	const columns = useMemo(() => KelolaArtikelColumns(filteredData), [filteredData]);
+	const columns = useMemo(() => KelolaArtikelColumns(handleDelete), [handleDelete]);
+
+	function retryLoadArticles() {
+		setReloadKey((key) => key + 1);
+	}
+
+	const publishedCount = articles.filter((article) => article.status === 'Diterbitkan').length;
+	const draftCount = articles.filter((article) => article.status === 'Draf').length;
 
 	return (
 		<DashboardLayout>
@@ -58,7 +120,7 @@ export default function KelolaArtikel() {
 							</div>
 						</div>
 						<div className="mt-6">
-							<span className="text-4xl font-semibold text-[#0B3C65]">12</span>
+							<span className="text-4xl font-semibold text-[#0B3C65]">{publishedCount}</span>
 						</div>
 					</div>
 
@@ -71,27 +133,27 @@ export default function KelolaArtikel() {
 							</div>
 						</div>
 						<div className="mt-6">
-							<span className="text-4xl font-semibold text-[#0B3C65]">40</span>
+							<span className="text-4xl font-semibold text-[#0B3C65]">{draftCount}</span>
 						</div>
 					</div>
 
 					{/* Card 3 */}
 					<div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-xs relative overflow-hidden flex flex-col justify-between">
 						<div className="flex justify-between items-start">
-							<span className="text-xs font-bold text-gray-400 tracking-wider">KATEGORI EDUKASI</span>
+							<span className="text-xs font-bold text-gray-400 tracking-wider">KATEGORI ARTIKEL</span>
 							<div className="w-8 h-8 rounded-full bg-amber-50 flex items-center justify-center text-amber-600">
 								<Icon name="exclamation-triangle-fill" />
 							</div>
 						</div>
 						<div className="mt-6">
-							<span className="text-4xl font-semibold text-[#0B3C65]">30</span>
+							<span className="text-4xl font-semibold text-[#0B3C65]">{categories.length}</span>
 						</div>
 					</div>
 				</div>
 
 			{/* Category Filter Pills */}
 			<div className="flex flex-wrap items-center gap-2 mb-6">
-				{categories.map((cat) => (
+				{['Semua Artikel', ...categories, 'Draf'].map((cat) => (
 					<button
 						key={cat}
 						onClick={() => setActiveCategory(cat)}
@@ -105,13 +167,33 @@ export default function KelolaArtikel() {
 				))}
 			</div>
 
-			<DataTable
-				data={filteredData}
-				columns={columns}
-				pageSizeOptions={[5, 10, 25, 50, 100]}
-				searchPlaceholder="Cari judul atau penulis"
-				infoLabel="artikel"
-				emptyMessage="Tidak ada artikel yang ditemukan."
+			{errorMessage ? (
+				<div className="rounded-xl border border-rose-100 bg-white p-5">
+					<p className="text-sm text-rose-700" role="alert">{errorMessage}</p>
+					<button type="button" onClick={retryLoadArticles} className="mt-3 text-sm font-semibold text-[#0B3C65] underline">
+						Coba lagi
+					</button>
+				</div>
+			) : isLoading ? (
+				<p className="rounded-xl bg-white p-5 text-sm text-slate-600" role="status">
+					Memuat artikel...
+				</p>
+			) : (
+				<DataTable
+					data={filteredData}
+					columns={columns}
+					pageSizeOptions={[5, 10, 25, 50, 100]}
+					searchPlaceholder="Cari judul atau penulis"
+					infoLabel="artikel"
+					emptyMessage="Tidak ada artikel yang ditemukan."
+				/>
+			)}
+			<Toast
+				isOpen={Boolean(toast)}
+				type={toast?.type}
+				title={toast?.title}
+				message={toast?.message}
+				onClose={() => setToast(null)}
 			/>
 		</DashboardLayout>
 	);

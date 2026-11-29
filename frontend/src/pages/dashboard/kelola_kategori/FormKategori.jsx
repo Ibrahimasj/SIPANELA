@@ -1,42 +1,106 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import DashboardLayout from '../../../components/common/DashboardLayout';
 import Icon from '../../../components/common/Icon';
 import Toast from '../../../components/common/Toast.jsx';
-import { getCategories, INITIAL_CATEGORIES } from '../../../services/categoryService.js';
+import { createCategory, getCategoryById, updateCategory } from '../../../services/categoryService.js';
 
 export default function FormKategori({ mode = 'create', initialValues = {} }) {
 	const { id } = useParams();
+	const navigate = useNavigate();
 	const isEditing = mode === 'edit';
-	const [categories, setCategories] = useState(INITIAL_CATEGORIES);
-	useEffect(() => {
-		getCategories()
-			.then(setCategories)
-			.catch((error) => console.error('Gagal memuat kategori.', error));
-	}, []);
-
-	const selectedKategori = initialValues.id
-		? initialValues
-		: categories.find((kategori) => String(kategori.id) === id);
-	const values = isEditing ? selectedKategori : initialValues;
-	const [namaKategori, setNamaKategori] = useState(values?.nama_kategori ?? '');
+	const [namaKategori, setNamaKategori] = useState(initialValues.nama_kategori ?? '');
+	const [isLoading, setIsLoading] = useState(isEditing);
+	const [loadError, setLoadError] = useState('');
+	const [reloadKey, setReloadKey] = useState(0);
+	const [fieldErrors, setFieldErrors] = useState({});
+	const [isSaving, setIsSaving] = useState(false);
 	const [toast, setToast] = useState(null);
 
-	function handleSubmit(event) {
+	useEffect(() => {
+		if (!isEditing) return undefined;
+		let isActive = true;
+		setIsLoading(true);
+		setLoadError('');
+
+		getCategoryById(id)
+			.then((category) => {
+				if (isActive) setNamaKategori(category.nama_kategori);
+			})
+			.catch((error) => {
+				if (isActive) setLoadError(error.response?.data?.message || 'Gagal memuat kategori.');
+			})
+			.finally(() => {
+				if (isActive) setIsLoading(false);
+			});
+
+		return () => {
+			isActive = false;
+		};
+	}, [id, isEditing, reloadKey]);
+
+	async function handleSubmit(event) {
 		event.preventDefault();
-		setToast({
-			type: 'error',
-			title: 'Kategori belum tersimpan',
-			message: 'Penyimpanan kategori belum terhubung.',
-		});
+		setFieldErrors({});
+		setToast(null);
+		setIsSaving(true);
+
+		try {
+			const payload = { nama_kategori: namaKategori.trim() };
+			if (isEditing) {
+				await updateCategory(id, payload);
+			} else {
+				await createCategory(payload);
+			}
+			navigate('/dashboard/kategori', {
+				replace: true,
+				state: {
+					toast: {
+						type: 'success',
+						title: isEditing ? 'Kategori diperbarui' : 'Kategori ditambahkan',
+						message: isEditing
+							? 'Perubahan kategori berhasil disimpan.'
+							: 'Kategori berhasil ditambahkan.',
+					},
+				},
+			});
+		} catch (error) {
+			const errors = error.response?.data?.data?.errors;
+			if (errors) {
+				setFieldErrors(errors);
+			} else {
+				setToast({
+					type: 'error',
+					title: 'Kategori gagal disimpan',
+					message: error.response?.data?.message || 'Silakan coba kembali.',
+				});
+			}
+		} finally {
+			setIsSaving(false);
+		}
 	}
 
-	if (isEditing && !selectedKategori) {
+	if (isEditing && isLoading) {
 		return (
 			<DashboardLayout>
-				<div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-					<h2 className="text-xl font-bold text-[#0B3C65]">Kategori tidak ditemukan</h2>
-					<Link to="/dashboard/kategori" className="mt-4 inline-block text-sm font-medium text-sky-700 hover:underline">
+				<p className="rounded-xl bg-white p-5 text-sm text-slate-600" role="status">Memuat kategori...</p>
+			</DashboardLayout>
+		);
+	}
+
+	if (isEditing && loadError) {
+		return (
+			<DashboardLayout>
+				<div className="rounded-xl border border-rose-100 bg-white p-6 shadow-sm">
+					<p className="text-sm text-rose-700" role="alert">{loadError}</p>
+					<button
+						type="button"
+						onClick={() => setReloadKey((key) => key + 1)}
+						className="mt-3 text-sm font-semibold text-[#0B3C65] underline"
+					>
+						Coba lagi
+					</button>
+					<Link to="/dashboard/kategori" className="ml-4 mt-3 inline-block text-sm font-medium text-sky-700 hover:underline">
 						Kembali ke Kelola Kategori
 					</Link>
 				</div>
@@ -65,12 +129,22 @@ export default function FormKategori({ mode = 'create', initialValues = {} }) {
 						name="nama_kategori"
 						type="text"
 						required
-						maxLength={80}
+						maxLength={50}
 						value={namaKategori}
-						onChange={(event) => setNamaKategori(event.target.value)}
+						aria-invalid={Boolean(fieldErrors.nama_kategori)}
+						aria-describedby={fieldErrors.nama_kategori ? 'nama-kategori-error' : undefined}
+						onChange={(event) => {
+							setNamaKategori(event.target.value);
+							setFieldErrors((current) => ({ ...current, nama_kategori: undefined }));
+						}}
 						placeholder="Contoh: Edukasi Narkotika"
 						className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-sky-500 focus:ring-4 focus:ring-sky-100"
 					/>
+					{fieldErrors.nama_kategori?.[0] && (
+						<p id="nama-kategori-error" role="alert" className="mt-1 text-xs text-rose-600">
+							{fieldErrors.nama_kategori[0]}
+						</p>
+					)}
 					<p className="mt-2 text-xs text-slate-500">
 						Nama kategori akan tampil sebagai filter utama artikel edukasi bagi pembaca di portal publik SIPANELA.
 					</p>
@@ -94,9 +168,10 @@ export default function FormKategori({ mode = 'create', initialValues = {} }) {
 						</Link>
 						<button
 							type="submit"
+							disabled={isSaving}
 							className="rounded-xl bg-[#0B3C65] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#0A2E4D]"
 						>
-							{isEditing ? 'Simpan Perubahan' : 'Simpan Kategori'}
+							{isSaving ? 'Menyimpan...' : isEditing ? 'Simpan Perubahan' : 'Simpan Kategori'}
 						</button>
 					</div>
 				</form>

@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import Icon from '../../../components/common/Icon';
 
-const columns = () => [
+const columns = (onDelete) => [
 	{
 		accessorKey: 'no',
 		header: 'NO',
@@ -15,6 +15,7 @@ const columns = () => [
 				src={info.getValue()}
 				alt={info.row.original.judul}
 				title={info.row.original.judul}
+				crossOrigin="use-credentials"
 			/>
 		),
 	},
@@ -69,7 +70,13 @@ const columns = () => [
 				>
 					<Icon name="pencil" />
 				</Link>
-				<button className="px-2.5 py-1">
+				<button
+					type="button"
+					onClick={() => onDelete(info.row.original)}
+					aria-label={`Hapus artikel ${info.row.original.judul}`}
+					title="Hapus artikel"
+					className="px-2.5 py-1 text-slate-600 hover:text-rose-600"
+				>
 					<Icon name="trash" />
 				</button>
 			</div>
