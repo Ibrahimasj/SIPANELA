@@ -42,8 +42,9 @@ class MyReportApiTest extends TestCase
         $this->actingAs($reporter, 'web')
             ->getJson('/api/my-reports')
             ->assertOk()
-            ->assertJsonPath('report.id_laporan', $latestOwnedReport->id_laporan)
-            ->assertJsonPath('report.kategori', $jenis->nama_jenis);
+            ->assertJsonPath('status', 'success')
+            ->assertJsonPath('data.report.id_laporan', $latestOwnedReport->id_laporan)
+            ->assertJsonPath('data.report.kategori', $jenis->nama_jenis);
 
         $this->assertNotSame($ownedReport->id_laporan, $latestOwnedReport->id_laporan);
     }
@@ -55,7 +56,7 @@ class MyReportApiTest extends TestCase
         $this->actingAs($user, 'web')
             ->getJson('/api/my-reports')
             ->assertOk()
-            ->assertJsonPath('report', null);
+            ->assertJsonPath('data.report', null);
     }
 
     public function test_user_can_read_evidence_from_their_report(): void

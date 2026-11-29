@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import DashboardLayout from '../../../components/common/DashboardLayout';
 import Icon from '../../../components/common/Icon';
+import Toast from '../../../components/common/Toast.jsx';
 import { getCategories, INITIAL_CATEGORIES } from '../../../services/categoryService.js';
 
 export default function FormKategori({ mode = 'create', initialValues = {} }) {
@@ -19,11 +20,15 @@ export default function FormKategori({ mode = 'create', initialValues = {} }) {
 		: categories.find((kategori) => String(kategori.id) === id);
 	const values = isEditing ? selectedKategori : initialValues;
 	const [namaKategori, setNamaKategori] = useState(values?.nama_kategori ?? '');
-	const [message, setMessage] = useState('');
+	const [toast, setToast] = useState(null);
 
 	function handleSubmit(event) {
 		event.preventDefault();
-		setMessage('Tampilan form sudah siap. Penyimpanan kategori belum terhubung.');
+		setToast({
+			type: 'error',
+			title: 'Kategori belum tersimpan',
+			message: 'Penyimpanan kategori belum terhubung.',
+		});
 	}
 
 	if (isEditing && !selectedKategori) {
@@ -80,12 +85,6 @@ export default function FormKategori({ mode = 'create', initialValues = {} }) {
 						</div>
 					</div>
 
-					{message && (
-						<p role="status" className="mt-5 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800">
-							{message}
-						</p>
-					)}
-
 					<div className="mt-6 flex flex-col-reverse justify-end gap-3 border-t border-slate-200 pt-4 sm:flex-row">
 						<Link
 							to="/dashboard/kategori"
@@ -102,6 +101,13 @@ export default function FormKategori({ mode = 'create', initialValues = {} }) {
 					</div>
 				</form>
 			</div>
+			<Toast
+				isOpen={Boolean(toast)}
+				type={toast?.type}
+				title={toast?.title}
+				message={toast?.message}
+				onClose={() => setToast(null)}
+			/>
 		</DashboardLayout>
 	);
 }

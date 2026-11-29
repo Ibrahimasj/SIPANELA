@@ -41,7 +41,7 @@ class ReportApiTest extends TestCase
 
         $response->assertCreated()
             ->assertJsonPath('status', 'success')
-            ->assertJsonPath('report.status', 'menunggu');
+            ->assertJsonPath('data.report.status', 'menunggu');
 
         $report = Laporan::query()->firstOrFail();
         $this->assertSame($user->getKey(), $report->id_user);

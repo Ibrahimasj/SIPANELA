@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import DashboardLayout from '../../../components/common/DashboardLayout';
 import DataTable from '../../../components/common/DataTable';
 import RekapitulasiColumns from './RekapitulasiColumns';
+import Toast from '../../../components/common/Toast.jsx';
 import Icon from '../../../components/common/Icon';
 import { getReportArchives, REPORT_ARCHIVES } from '../../../services/reportService.js';
 
@@ -13,7 +14,7 @@ export default function Rekapitulasi() {
     
     // Inisialisasi awal menggunakan filter aktif agar langsung menyaring data
     const [activeFilters, setActiveFilters] = useState({ year: 'Tahun 2026', month: 'Oktober' });
-    const [applied, setApplied] = useState(false);
+    const [toast, setToast] = useState(null);
 
     useEffect(() => {
         getReportArchives()
@@ -34,7 +35,11 @@ export default function Rekapitulasi() {
 
     const handleApplyFilter = () => {
         setActiveFilters({ year, month });
-        setApplied(true);
+        setToast({
+            type: 'success',
+            title: 'Filter diterapkan',
+            message: 'Data rekapitulasi telah difilter.',
+        });
     };
 
     const resetFilters = () => { 
@@ -42,7 +47,7 @@ export default function Rekapitulasi() {
         setMonth('Oktober'); 
         setRange('12 Okt 2026 - 24 Okt 2024'); 
         setActiveFilters({ year: 'Tahun 2026', month: 'Oktober' });
-        setApplied(false); 
+        setToast(null);
     };
 
     const field = (label, value, setter, options) => (
@@ -80,7 +85,6 @@ export default function Rekapitulasi() {
                         </div>
                     </div>
                     
-                    {applied && <p className="mt-2 text-[10px] text-emerald-600">Filter berhasil diterapkan.</p>}
                 </section>
                 <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
                     <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -95,6 +99,13 @@ export default function Rekapitulasi() {
                     <DataTable data={filteredReports} columns={columns} initialPageSize={5} infoLabel="arsip" />
                 </section>
             </div>
+            <Toast
+                isOpen={Boolean(toast)}
+                type={toast?.type}
+                title={toast?.title}
+                message={toast?.message}
+                onClose={() => setToast(null)}
+            />
         </DashboardLayout>
     );
 }

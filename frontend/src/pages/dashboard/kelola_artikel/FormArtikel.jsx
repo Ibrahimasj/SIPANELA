@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import DashboardLayout from '../../../components/common/DashboardLayout';
 import Icon from '../../../components/common/Icon';
+import Toast from '../../../components/common/Toast.jsx';
 import {
 	ARTICLE_FORM_CATEGORIES,
 	getArticleFormCategories,
@@ -32,11 +33,15 @@ export default function FormArtikel({ mode = 'create', initialValues = {} }) {
 	const [konten, setKonten] = useState(values?.konten ?? '');
 	const [thumbnail, setThumbnail] = useState(null);
 	const [visibility, setVisibility] = useState(values?.visibility ?? 'publik');
-	const [message, setMessage] = useState('');
+	const [toast, setToast] = useState(null);
 
 	function handleSubmit(event) {
 		event.preventDefault();
-		setMessage('Tampilan form sudah siap. Penyimpanan artikel belum terhubung.');
+		setToast({
+			type: 'error',
+			title: 'Artikel belum tersimpan',
+			message: 'Penyimpanan artikel belum terhubung.',
+		});
 	}
 
 	if (isEditing && !selectedArtikel) {
@@ -182,12 +187,6 @@ export default function FormArtikel({ mode = 'create', initialValues = {} }) {
 						</aside>
 					</div>
 
-					{message && (
-						<p role="status" className="mt-5 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800">
-							{message}
-						</p>
-					)}
-
 					<div className="mt-5 flex flex-col-reverse justify-end gap-3 border-t border-slate-200 pt-4 sm:flex-row">
 						<Link
 							to="/dashboard/artikel"
@@ -204,6 +203,13 @@ export default function FormArtikel({ mode = 'create', initialValues = {} }) {
 					</div>
 				</form>
 			</div>
+			<Toast
+				isOpen={Boolean(toast)}
+				type={toast?.type}
+				title={toast?.title}
+				message={toast?.message}
+				onClose={() => setToast(null)}
+			/>
 		</DashboardLayout>
 	);
 }

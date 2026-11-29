@@ -6,13 +6,11 @@ import Icon from '../../../components/common/Icon.jsx';
 export default function LupaPassword() {
     const [email, setEmail] = useState('');
     const [error, setError] = useState('');
-    const [success, setSuccess] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
     const navigate = useNavigate();
 
     function handleSubmit(event) {
         event.preventDefault();
-        setSuccess('');
 
         const normalizedEmail = email.trim();
         if (!normalizedEmail) {
@@ -28,9 +26,16 @@ export default function LupaPassword() {
         setError('');
         setIsSubmitting(true);
         window.setTimeout(() => {
-            setIsSubmitting(false);
-            setSuccess('Kode verifikasi berhasil dikirim ke email Anda.');
-            navigate('/verifikasi-otp', { state: { email: normalizedEmail } });
+            navigate('/verifikasi-otp', {
+                state: {
+                    email: normalizedEmail,
+                    toast: {
+                        type: 'success',
+                        title: 'Kode verifikasi dikirim',
+                        message: 'Kode verifikasi berhasil dikirim ke email Anda.',
+                    },
+                },
+            });
         }, 500);
     }
 
@@ -90,7 +95,7 @@ export default function LupaPassword() {
                             required
                             placeholder="nama@polinela.ac.id"
                             aria-invalid={Boolean(error)}
-                            aria-describedby={error ? 'email-error' : success ? 'email-success' : undefined}
+                            aria-describedby={error ? 'email-error' : undefined}
                             className="min-w-0 flex-1 bg-transparent text-[12px] text-[#20242A] outline-none placeholder:text-[#A7ADBA]"
                         />
                         <Icon name="mail" className="h-4.5 w-4.5 shrink-0 text-[#9AA6B7]" />
@@ -100,12 +105,6 @@ export default function LupaPassword() {
                             {error}
                         </p>
                     )}
-                    {success && (
-                        <p id="email-success" className="mt-1.5 text-[11px] text-[#16794A]">
-                            {success}
-                        </p>
-                    )}
-
                     <button
                         type="submit"
                         disabled={isSubmitting}

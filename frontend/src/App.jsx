@@ -56,8 +56,8 @@ export default function App() {
           <Route path="/dashboard/profil" element={protect(<Profil />)} />
           <Route path="/dashboard/ubah-password" element={protect(<UbahPassword />)} />
           <Route path="/dashboard/status" element={protect(<Status />, REPORTER)} />
-          <Route path="/dashboard/survey" element={protect(<SurveyKepuasan />, REPORTER)} />
-          <Route path="/dashboard/survey/:ticketId" element={protect(<DetailSurveyKepuasan />, REPORTER)} />
+          <Route path="/dashboard/survey" element={protect(<SurveyKepuasan />, ALL_ROLES)} />
+          <Route path="/dashboard/survey/:ticketId" element={protect(<DetailSurveyKepuasan />, ALL_ROLES)} />
           <Route path="/dashboard/laporan" element={protect(<LaporanMasuk />, ADMIN_AND_STAFF)} />
           <Route path="/dashboard/laporan/:ticketId" element={protect(<DetailLaporanMasuk />, ADMIN_AND_STAFF)} />
           <Route path="/dashboard/rekapitulasi" element={protect(<Rekapitulasi />, ADMIN_AND_STAFF)} />

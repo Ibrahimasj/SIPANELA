@@ -45,7 +45,7 @@ return new class extends Migration
             $table->string('nama_tempat', 100);
             $table->string('detail_tempat', 150);
             $table->timestamp('waktu_kejadian');
-            $table->enum('status', ['menunggu', 'diverifikasi', 'selesai', 'ditolak']);
+            $table->enum('status', ['menunggu', 'diverifikasi','investigasi','selesai', 'ditolak']);
             $table->timestamp('tanggal_laporan');
 
             $table->foreign('id_user')->references('id_users')->on('users');

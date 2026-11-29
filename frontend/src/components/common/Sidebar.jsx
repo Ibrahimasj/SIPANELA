@@ -12,7 +12,7 @@ const menuItems = [
 			{ to: '/dashboard/laporan', label: 'Laporan Masuk', icon: 'file-earmark-text', roles: ['superadmin', 'petugas'] },
 			{ to: '/dashboard/rekapitulasi', label: 'Rekapitulasi', icon: 'bar-chart-line-fill', roles: ['superadmin', 'petugas'] },
 			{ to: '/dashboard/status', label: 'Status Laporan', icon: 'clock', roles: ['pelapor'] },
-			{ to: '/dashboard/survey', label: 'Survey Kepuasan', icon: 'square-check', roles: ['pelapor'] },
+			{ to: '/dashboard/survey', label: 'Survey Kepuasan', icon: 'square-check', roles: ['superadmin', 'petugas', 'pelapor'] },
 		]
 	},
 	{

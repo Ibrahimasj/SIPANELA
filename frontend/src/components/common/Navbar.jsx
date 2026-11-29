@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Logo from '../../assets/logo_sipanela.svg';
 import Icon from './Icon';
+import Toast from './Toast';
 import { useAuth } from '../../contexts/authContext.js';
 
 export default function Navbar({ activePage }) {
@@ -14,7 +15,7 @@ export default function Navbar({ activePage }) {
     // State untuk menu mobile (hamburger) & dropdown profil di mobile
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const [isMobileProfileOpen, setIsMobileProfileOpen] = useState(false);
-    const [logoutError, setLogoutError] = useState('');
+    const [toast, setToast] = useState(null);
     const { user, isLoading, logout } = useAuth();
     const navigate = useNavigate();
     const username = user?.username || user?.name || 'Pengguna';
@@ -23,7 +24,7 @@ export default function Navbar({ activePage }) {
     const dashboardPath = role === 'pelapor' ? '/dashboard/status' : '/dashboard';
 
     async function handleLogout() {
-        setLogoutError('');
+        setToast(null);
 
         try {
             await logout();
@@ -32,7 +33,11 @@ export default function Navbar({ activePage }) {
             setIsMobileProfileOpen(false);
             navigate('/login', { replace: true });
         } catch (error) {
-            setLogoutError(error.response?.data?.message || 'Logout gagal. Silakan coba lagi.');
+            setToast({
+                type: 'error',
+                title: 'Logout gagal',
+                message: error.response?.data?.message || 'Silakan coba lagi.',
+            });
         }
     }
 
@@ -48,6 +53,7 @@ export default function Navbar({ activePage }) {
     }, []);
 
     return (
+        <>
         <header className="sticky top-0 z-50 w-full border-b border-gray-100 bg-white">
             <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-6">
                 {/* Logo Brand */}
@@ -149,7 +155,6 @@ export default function Navbar({ activePage }) {
                                             </div>
                                             <span className="text-rose-400 font-bold">&gt;</span>
                                         </button>
-                                        {logoutError && <p role="alert" className="mt-2 text-xs text-rose-600">{logoutError}</p>}
                                     </div>
                                 </div>
                             )}
@@ -255,7 +260,6 @@ export default function Navbar({ activePage }) {
                                             <span>Keluar / Logout</span>
                                             <span className="text-rose-400 font-bold">&gt;</span>
                                         </button>
-                                        {logoutError && <p role="alert" className="mt-2 text-xs text-rose-600">{logoutError}</p>}
                                     </div>
                                 )}
                             </div>
@@ -272,5 +276,13 @@ export default function Navbar({ activePage }) {
                 </div>
             )}
         </header>
+        <Toast
+            isOpen={Boolean(toast)}
+            type={toast?.type}
+            title={toast?.title}
+            message={toast?.message}
+            onClose={() => setToast(null)}
+        />
+        </>
     );
 }

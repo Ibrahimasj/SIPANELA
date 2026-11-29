@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -50,11 +51,11 @@ class AuthController extends Controller
         $user->role = User::DEFAULT_ROLE;
         $user->save();
 
-        return response()->json([
-            'status' => 'success',
-            'message' => 'Anda telah berhasil daftar.',
-            'user' => $this->userData($user),
-        ], 201);
+        return ApiResponse::success(
+            ['user' => $this->userData($user)],
+            'Anda telah berhasil daftar.',
+            201,
+        );
     }
 
     public function login(Request $request): JsonResponse
@@ -70,19 +71,16 @@ class AuthController extends Controller
             ->first();
 
         if (!$user || !Hash::check($validated['password'], $user->password)) {
-            return response()->json([
-                'message' => 'Username dan password tidak sesuai.',
-            ], 401);
+            return ApiResponse::error('Username dan password tidak sesuai.', null, 401);
         }
 
         Auth::guard('web')->login($user);
         $request->session()->regenerate();
 
-        return response()->json([
-            'status' => 'success',
-            'message' => 'Anda telah berhasil login.',
-            'user' => $this->userData($user),
-        ]);
+        return ApiResponse::success(
+            ['user' => $this->userData($user)],
+            'Anda telah berhasil login.',
+        );
     }
 
     public function logout(Request $request): JsonResponse
@@ -91,16 +89,15 @@ class AuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return response()->json([
-            'message' => 'Logout berhasil.',
-        ]);
+        return ApiResponse::success(null, 'Logout berhasil.');
     }
 
     public function user(Request $request): JsonResponse
     {
-        return response()->json([
-            'user' => $this->userData($request->user()),
-        ]);
+        return ApiResponse::success(
+            ['user' => $this->userData($request->user())],
+            'Data pengguna berhasil diambil.',
+        );
     }
 
     /**

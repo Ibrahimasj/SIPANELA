@@ -2,15 +2,17 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Logo from '../../../assets/logo_sipanela.svg';
 import Icon from '../../../components/common/Icon.jsx';
+import Toast from '../../../components/common/Toast.jsx';
 
 export default function VerifikasiOtp() {
     const OTP_LENGTH = 6;
+    const location = useLocation();
+    const navigate = useNavigate();
     const [otp, setOtp] = useState(Array(OTP_LENGTH).fill(''));
     const [secondsLeft, setSecondsLeft] = useState(59);
     const [error, setError] = useState('');
+    const [toast, setToast] = useState(() => location.state?.toast ?? null);
     const inputRefs = useRef([]);
-    const location = useLocation();
-    const navigate = useNavigate();
 
     const email = location.state?.email || 'z***@polinela.ac.id';
     const maskedEmail = email.includes('@')
@@ -101,6 +103,7 @@ export default function VerifikasiOtp() {
     const seconds = String(secondsLeft % 60).padStart(2, '0');
 
     return (
+        <>
         <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#F8FAFB] px-6 py-24 font-['Poppins'] text-[#111827]">
             <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_100%_0%,rgba(56,137,190,0.58),transparent_24%),radial-gradient(ellipse_at_0%_100%,rgba(226,194,126,0.72),transparent_28%),linear-gradient(135deg,#eef2f3_0%,#fafafa_55%,#ffffff_100%)]" />
             <div className="absolute inset-0 bg-white/40 backdrop-blur-[1px]" />
@@ -180,5 +183,13 @@ export default function VerifikasiOtp() {
                 </form>
             </section>
         </main>
+        <Toast
+            isOpen={Boolean(toast)}
+            type={toast?.type}
+            title={toast?.title}
+            message={toast?.message}
+            onClose={() => setToast(null)}
+        />
+        </>
     );
 }

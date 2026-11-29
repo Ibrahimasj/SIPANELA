@@ -1,49 +1,44 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import DashboardLayout from '../../../components/common/DashboardLayout';
 import DataTable from '../../../components/common/DataTable';
+import { useAuth } from '../../../contexts/authContext.js';
+import { getSatisfactionSurveys } from '../../../services/surveyService.js';
 import SurveyKepuasanColumns from './SurveyKepuasanColumns';
 
-const SURVEY_REPORTS = [
-	{
-		idTiket: '#SPN-2026-089',
-		kategori: 'Dugaan Narkotika',
-		tanggal: '24 Okt 2024',
-		waktu: '21:15 WIB',
-		sudahDiisi: false,
-	},
-	{
-		idTiket: '#SPN-2026-088',
-		kategori: 'Dugaan Narkotika',
-		tanggal: '24 Okt 2024',
-		waktu: '19:40 WIB',
-		sudahDiisi: false,
-	},
-	{
-		idTiket: '#SPN-2026-087',
-		kategori: 'Transaksi Obat',
-		tanggal: '23 Okt 2024',
-		waktu: '14:10 WIB',
-		sudahDiisi: true,
-	},
-	{
-		idTiket: '#SPN-2026-086',
-		kategori: 'Transaksi Obat',
-		tanggal: '22 Okt 2024',
-		waktu: '22:50 WIB',
-		sudahDiisi: false,
-	},
-	{
-		idTiket: '#SPN-2026-085',
-		kategori: 'Pemakai / Zat Adiktif',
-		tanggal: '21 Okt 2024',
-		waktu: '08:30 WIB',
-		sudahDiisi: false,
-	},
-];
-
 export default function SurveyKepuasan() {
-	const [surveys] = useState(SURVEY_REPORTS);
+	const { user } = useAuth();
+	const [surveys, setSurveys] = useState([]);
+	const [isLoading, setIsLoading] = useState(true);
+	const [errorMessage, setErrorMessage] = useState('');
+	const [reloadKey, setReloadKey] = useState(0);
 	const columns = useMemo(() => SurveyKepuasanColumns(), []);
+
+	useEffect(() => {
+		let isActive = true;
+
+		getSatisfactionSurveys()
+			.then((results) => {
+				if (isActive) setSurveys(results);
+			})
+			.catch((error) => {
+				if (isActive) {
+					setErrorMessage(error.response?.data?.message || 'Gagal memuat survei kepuasan.');
+				}
+			})
+			.finally(() => {
+				if (isActive) setIsLoading(false);
+			});
+
+		return () => {
+			isActive = false;
+		};
+	}, [reloadKey]);
+
+	function retryLoadSurveys() {
+		setIsLoading(true);
+		setErrorMessage('');
+		setReloadKey((key) => key + 1);
+	}
 
 	return (
 		<DashboardLayout>
@@ -53,17 +48,34 @@ export default function SurveyKepuasan() {
 						Survei Kepuasan Layanan
 					</h2>
 					<p className="mt-1 text-xs text-[#8292a5]">
-						Evaluasi dan permintaan riwayat pengisian survei kepuasan penanganan laporan kampus.
+						{user?.role === 'pelapor'
+							? 'Isi survei untuk laporan Anda yang telah selesai atau lihat jawaban yang sudah dikirim.'
+							: 'Lihat survei yang telah dikirim untuk laporan yang menjadi cakupan Anda.'}
 					</p>
 				</div>
 
-				<DataTable
-					data={surveys}
-					columns={columns}
-					initialPageSize={5}
-					infoLabel="riwayat laporan"
-					emptyMessage="Tidak ada data survei yang ditemukan."
-				/>
+				{errorMessage ? (
+					<div className="rounded-xl border border-rose-100 bg-white p-5">
+						<p role="alert" className="text-sm text-rose-700">{errorMessage}</p>
+						<button type="button" onClick={retryLoadSurveys} className="mt-3 text-sm font-semibold text-[#0B3C65] underline">
+							Coba lagi
+						</button>
+					</div>
+				) : isLoading ? (
+					<p className="rounded-xl bg-white p-5 text-sm text-slate-600" role="status">
+						Memuat survei...
+					</p>
+				) : (
+					<DataTable
+						data={surveys}
+						columns={columns}
+						initialPageSize={5}
+						infoLabel="survei laporan"
+						emptyMessage={user?.role === 'pelapor'
+							? 'Belum ada laporan Anda yang berstatus selesai.'
+							: 'Belum ada survei yang tersedia.'}
+					/>
+				)}
 			</div>
 		</DashboardLayout>
 	);

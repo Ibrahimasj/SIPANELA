@@ -1,12 +1,13 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Icon from './Icon';
+import Toast from './Toast';
 import { useAuth } from '../../contexts/authContext.js';
 
 export default function DashboardNavbar() {
     const [isOpen, setIsOpen] = useState(false);
     const [isNotifOpen, setIsNotifOpen] = useState(false);
-    const [logoutError, setLogoutError] = useState('');
+    const [toast, setToast] = useState(null);
     const dropdownRef = useRef(null);
     const notifRef = useRef(null);
     const { user, logout } = useAuth();
@@ -21,13 +22,17 @@ export default function DashboardNavbar() {
         .toUpperCase();
 
     async function handleLogout() {
-        setLogoutError('');
+        setToast(null);
 
         try {
             await logout();
             navigate('/login', { replace: true });
         } catch (error) {
-            setLogoutError(error.response?.data?.message || 'Logout gagal. Silakan coba lagi.');
+            setToast({
+                type: 'error',
+                title: 'Logout gagal',
+                message: error.response?.data?.message || 'Silakan coba lagi.',
+            });
         }
     }
 
@@ -47,6 +52,7 @@ export default function DashboardNavbar() {
     }, []);
 
     return (
+        <>
         <header className="bg-white border-b border-gray-100 h-20 px-8 flex items-center justify-end w-full fixed sm:sticky top-0 z-30">
             <div className="flex items-center space-x-4">
 
@@ -196,7 +202,7 @@ export default function DashboardNavbar() {
                         </div>
                         <div className="hidden sm:block text-left">
                             <p className="text-sm font-bold text-gray-800 leading-none">{displayName}</p>
-                            <p className="text-xs text-gray-400 mt-1">{user?.role}</p>
+                            <p className="text-xs text-gray-400 mt-1">{user?.jabatan}</p>
                         </div>
                         <Icon name="chevron-down" className={`w-4 h-4 text-gray-400 ml-1 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
                     </button>
@@ -214,7 +220,7 @@ export default function DashboardNavbar() {
                                         {displayName}
                                     </h4>
                                     <p className="text-xs text-gray-400 mt-0.5 truncate">
-                                        {user?.jabatan || user?.role}
+                                        {user?.jabatan}
                                     </p>
                                 </div>
                             </div>
@@ -248,12 +254,19 @@ export default function DashboardNavbar() {
                                     </div>
                                     <Icon name="chevron-right" className="w-4 h-4 text-rose-400" />
                                 </button>
-                                {logoutError && <p role="alert" className="mt-2 text-xs text-rose-600">{logoutError}</p>}
                             </div>
                         </div>
                     )}
                 </div>
             </div>
         </header>
+        <Toast
+            isOpen={Boolean(toast)}
+            type={toast?.type}
+            title={toast?.title}
+            message={toast?.message}
+            onClose={() => setToast(null)}
+        />
+        </>
     );
 }

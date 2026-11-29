@@ -23,7 +23,21 @@ export async function getCsrfCookie() {
 }
 
 api.interceptors.response.use(
-	(response) => response,
+	(response) => {
+		const payload = response.data;
+		if (
+			payload &&
+			typeof payload === 'object' &&
+			payload.status === 'success' &&
+			Object.prototype.hasOwnProperty.call(payload, 'data')
+		) {
+			response.data = payload.data && typeof payload.data === 'object' && !Array.isArray(payload.data)
+				? { ...payload.data, status: payload.status, message: payload.message }
+				: { status: payload.status, message: payload.message, data: payload.data };
+		}
+
+		return response;
+	},
 	(error) => {
 		if (error.response?.status === 401 && typeof window !== 'undefined') {
 			window.dispatchEvent(new CustomEvent('auth:unauthorized'));

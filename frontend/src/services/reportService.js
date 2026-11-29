@@ -95,9 +95,15 @@ export function getReportFormCategories() {
 }
 
 export function getIncomingReports() {
-	return USE_MOCK
-		? withMockDelay(INITIAL_REPORTS)
-		: api.get('/reports').then((response) => response.data);
+	return api.get('/reports').then((response) => response.data.reports);
+}
+
+export function getReportById(id) {
+	return api.get(`/reports/${encodeURIComponent(id)}`).then((response) => response.data.report);
+}
+
+export function getReportAssignees() {
+	return api.get('/reports/assignees').then((response) => response.data.users);
 }
 
 export function createReport(report) {
@@ -134,7 +140,5 @@ export function getReportArchives() {
 }
 
 export function updateReport(id, updates) {
-	return USE_MOCK
-		? withMockDelay({ ...INITIAL_REPORTS.find((report) => report.idTiket === id), ...updates })
-		: api.patch(`/reports/${encodeURIComponent(id)}`, updates).then((response) => response.data);
+	return api.patch(`/reports/${encodeURIComponent(id)}`, updates).then((response) => response.data.report);
 }

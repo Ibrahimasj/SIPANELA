@@ -1,18 +1,40 @@
-import { useEffect, useMemo, useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import Icon from '../../../components/common/Icon';
 import DashboardLayout from '../../../components/common/DashboardLayout';
-import { getIncomingReports, updateReport } from '../../../services/reportService.js';
+import Toast from '../../../components/common/Toast.jsx';
+import { useAuth } from '../../../contexts/authContext.js';
+import {
+	getReportAssignees,
+	getReportById,
+	getReportEvidenceUrl,
+	updateReport,
+} from '../../../services/reportService.js';
 
-const reportStatuses = ['Menunggu', 'Verifikasi', 'Investigasi', 'Selesai', 'Di Tolak'];
+const reportStatuses = [
+	{ value: 'menunggu', label: 'Menunggu' },
+	{ value: 'diverifikasi', label: 'Verifikasi' },
+	{ value: 'investigasi', label: 'Investigasi' },
+	{ value: 'selesai', label: 'Selesai' },
+	{ value: 'ditolak', label: 'Ditolak' },
+];
 
 const statusDescriptions = {
-	Menunggu: 'Registrasi aduan baru',
-	Verifikasi: 'Uji validitas bukti',
-	Investigasi: 'Disposisi tim lapangan',
-	Selesai: 'Kasus dituntaskan',
-	'Di Tolak': 'Laporan tidak valid',
+	menunggu: 'Registrasi aduan baru',
+	diverifikasi: 'Uji validitas bukti',
+	investigasi: 'Penanganan laporan sedang berlangsung',
+	selesai: 'Kasus dituntaskan',
+	ditolak: 'Laporan tidak valid',
 };
+
+function formatDateTime(value) {
+	if (!value) return 'Tidak tersedia';
+	return new Intl.DateTimeFormat('id-ID', {
+		dateStyle: 'medium',
+		timeStyle: 'short',
+		timeZone: 'Asia/Jakarta',
+	}).format(new Date(value));
+}
 
 function ReadOnlyField({ label, value, icon, trailing }) {
 	return (
@@ -52,86 +74,86 @@ function FormSectionTitle({ icon, title, description, trailing }) {
 
 export default function DetailLaporanMasuk() {
 	const { ticketId } = useParams();
-	const location = useLocation();
 	const navigate = useNavigate();
-	const routeReport = location.state?.report;
-	const [report, setReport] = useState(
-		routeReport?.idTiket === ticketId ? routeReport : null,
-	);
-	const [status, setStatus] = useState(routeReport?.status ?? 'Menunggu');
-	const [petugas, setPetugas] = useState(routeReport?.petugas ?? '');
-	const [detail, setDetail] = useState(routeReport?.detail ?? '');
-	const [hasilAkhir, setHasilAkhir] = useState(routeReport?.hasilAkhir ?? '');
-	const [lampiran, setLampiran] = useState(routeReport?.lampiran ?? null);
-	const [loadedTicketId, setLoadedTicketId] = useState(
-		routeReport?.idTiket === ticketId ? ticketId : null,
-	);
-	const isLoading = loadedTicketId !== ticketId;
+	const { user } = useAuth();
+	const isSuperAdmin = user?.role === 'superadmin';
+	const [report, setReport] = useState(null);
+	const [status, setStatus] = useState('menunggu');
+	const [petugas, setPetugas] = useState('');
+	const [assignees, setAssignees] = useState([]);
+	const [detail, setDetail] = useState('');
+	const [hasilAkhir, setHasilAkhir] = useState('');
+	const reportKey = `${ticketId}:${isSuperAdmin}`;
+	const [loadedReportKey, setLoadedReportKey] = useState(null);
+	const isLoading = loadedReportKey !== reportKey;
 	const [isSaving, setIsSaving] = useState(false);
 	const [errorMessage, setErrorMessage] = useState('');
-	const previewUrl = useMemo(() => {
-		if (!lampiran) return '';
-		return typeof lampiran === 'string' ? lampiran : URL.createObjectURL(lampiran);
-	}, [lampiran]);
+	const [toast, setToast] = useState(null);
 
 	useEffect(() => {
-		if (routeReport?.idTiket === ticketId) {
-			return;
-		}
-
 		let isActive = true;
-		getIncomingReports()
-			.then((reports) => {
+
+		Promise.all([
+			getReportById(ticketId),
+			isSuperAdmin ? getReportAssignees() : Promise.resolve([]),
+		])
+			.then(([foundReport, users]) => {
 				if (!isActive) return;
-				const foundReport = reports.find((item) => item.idTiket === ticketId);
-				if (!foundReport) {
-					setErrorMessage('Laporan tidak ditemukan.');
-					setLoadedTicketId(ticketId);
-					return;
-				}
 				setReport(foundReport);
-				setStatus(foundReport.status ?? 'Menunggu');
-				setPetugas(foundReport.petugas ?? '');
+				setErrorMessage('');
+				setStatus(foundReport.status ?? 'menunggu');
+				setPetugas(foundReport.id_petugas ? String(foundReport.id_petugas) : '');
+				setAssignees(users);
 				setDetail(foundReport.detail ?? '');
 				setHasilAkhir(foundReport.hasilAkhir ?? '');
-				setLampiran(foundReport.lampiran ?? null);
 			})
 			.catch((error) => {
 				if (isActive) {
-					console.error('Gagal memuat detail laporan.', error);
-					setErrorMessage('Detail laporan gagal dimuat. Silakan coba kembali.');
-					setLoadedTicketId(ticketId);
+					setReport(null);
+					setErrorMessage(error.response?.data?.message || 'Detail laporan gagal dimuat.');
 				}
 			})
 			.finally(() => {
-				if (isActive) setLoadedTicketId(ticketId);
+				if (isActive) setLoadedReportKey(reportKey);
 			});
 
 		return () => {
 			isActive = false;
 		};
-	}, [routeReport, ticketId]);
-
-	useEffect(() => {
-		if (!lampiran || typeof lampiran === 'string') return undefined;
-		return () => URL.revokeObjectURL(previewUrl);
-	}, [lampiran, previewUrl]);
+	}, [isSuperAdmin, reportKey, ticketId]);
 
 	const handleSubmit = async (event) => {
 		event.preventDefault();
-		const updates = { status, petugas, detail, hasilAkhir };
+		const updates = {
+			status,
+			catatan_penanganan: detail,
+			hasil_akhir: hasilAkhir,
+		};
+		if (isSuperAdmin) {
+			updates.id_petugas = petugas || null;
+		}
+
 		setIsSaving(true);
 		setErrorMessage('');
+		setToast(null);
 		try {
-			const savedReport = {
-				...report,
-				...updates,
-				...(await updateReport(report.idTiket, updates)),
-			};
-			navigate('/dashboard/laporan', { state: { updatedReport: savedReport } });
+			await updateReport(report.id_laporan, updates);
+			navigate('/dashboard/laporan', {
+				replace: true,
+				state: {
+					toast: {
+						type: 'success',
+						title: 'Laporan diperbarui',
+						message: 'Perubahan laporan berhasil disimpan.',
+					},
+				},
+			});
 		} catch (error) {
-			console.error('Gagal menyimpan perubahan laporan.', error);
-			setErrorMessage('Perubahan laporan gagal disimpan. Silakan coba kembali.');
+			setToast({
+				type: 'error',
+				title: 'Gagal menyimpan laporan',
+				message: error.response?.data?.message || 'Silakan coba kembali.',
+			});
 		} finally {
 			setIsSaving(false);
 		}
@@ -174,11 +196,6 @@ export default function DetailLaporanMasuk() {
 				</p>
 			</header>
 			<form onSubmit={handleSubmit} className="w-full">
-			{errorMessage && (
-				<p role="alert" className="mb-4 text-xs font-medium text-rose-600">
-					{errorMessage}
-				</p>
-			)}
 			<div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(280px,1fr)]">
 				<section className="rounded-xl border-t-2 border-[#0B3C65] bg-white p-4 shadow-sm sm:p-5">
 					<FormSectionTitle
@@ -202,20 +219,27 @@ export default function DetailLaporanMasuk() {
 
 						<div className="grid gap-3 sm:grid-cols-2">
 							<ReadOnlyField label="Kategori Dugaan Kasus" value={report.kategori} trailing="Terkunci" />
-							<ReadOnlyField label="Waktu Pelaporan Masuk" value={report.waktu} icon="clock" />
+							<ReadOnlyField label="Waktu Pelaporan Masuk" value={formatDateTime(report.waktu)} icon="clock" />
 						</div>
 
 						<ReadOnlyField label="Lokasi Kejadian (Area Kampus)" value={report.lokasi} icon="geo-alt" />
 
+						<div className="rounded-lg bg-[#EFF5FF] px-3 py-2.5">
+							<p className="mb-1.5 text-[11px] font-semibold text-[#163B5B]">Kronologi dari Pelapor</p>
+							<p className="whitespace-pre-wrap text-xs leading-relaxed text-slate-700">
+								{report.deskripsi_kejadian || 'Tidak tersedia'}
+							</p>
+						</div>
+
 						<label className="block">
 							<span className="mb-1.5 block text-[11px] font-semibold text-[#163B5B]">
-								Detail Kronologi Aduan
+								Catatan Penanganan
 							</span>
 							<textarea
 								value={detail}
 								onChange={(event) => setDetail(event.target.value)}
 								rows={7}
-								placeholder="Tuliskan detail kronologi aduan..."
+								placeholder="Tuliskan catatan penanganan laporan..."
 								className="w-full resize-y rounded-lg border border-slate-200 px-3 py-2.5 text-xs leading-relaxed text-slate-700 outline-none placeholder:text-slate-400 focus:border-sky-400"
 							/>
 						</label>
@@ -237,9 +261,9 @@ export default function DetailLaporanMasuk() {
 							<div className="grid grid-cols-2 gap-2">
 								{reportStatuses.map((reportStatus) => (
 									<label
-										key={reportStatus}
+										key={reportStatus.value}
 										className={`flex cursor-pointer items-start gap-2 rounded-lg border p-2.5 text-[10px] ${
-											status === reportStatus
+											status === reportStatus.value
 												? 'border-sky-200 bg-[#EFF5FF] text-[#163B5B]'
 												: 'border-transparent bg-white text-slate-600'
 										}`}
@@ -247,15 +271,15 @@ export default function DetailLaporanMasuk() {
 										<input
 											type="radio"
 											name="report-status"
-											value={reportStatus}
-											checked={status === reportStatus}
-											onChange={() => setStatus(reportStatus)}
+											value={reportStatus.value}
+											checked={status === reportStatus.value}
+											onChange={() => setStatus(reportStatus.value)}
 											className="mt-0.5 accent-[#0B3C65]"
 										/>
 										<span>
-											<span className="block font-semibold">{reportStatus}</span>
+											<span className="block font-semibold">{reportStatus.label}</span>
 											<span className="mt-0.5 block text-slate-500">
-												{statusDescriptions[reportStatus]}
+												{statusDescriptions[reportStatus.value]}
 											</span>
 										</span>
 									</label>
@@ -263,20 +287,27 @@ export default function DetailLaporanMasuk() {
 							</div>
 						</fieldset>
 
-						<label className="mt-4 block">
-							<span className="mb-1.5 block text-[11px] font-semibold text-[#163B5B]">
-								Petugas yang Ditugaskan <span className="text-rose-500">*</span>
-							</span>
-							<select
-								value={petugas}
-								onChange={(event) => setPetugas(event.target.value)}
-								required
-								className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs text-slate-700 outline-none focus:border-sky-400"
-							>
-								<option value="">-- Pilih Petugas Satgas --</option>
-								<option value="Satgas Anti Narkoba">Satgas Anti Narkoba</option>
-							</select>
-						</label>
+						{isSuperAdmin ? (
+							<label className="mt-4 block">
+								<span className="mb-1.5 block text-[11px] font-semibold text-[#163B5B]">
+									Petugas yang Ditugaskan
+								</span>
+								<select
+									value={petugas}
+									onChange={(event) => setPetugas(event.target.value)}
+									className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs text-slate-700 outline-none focus:border-sky-400"
+								>
+									<option value="">-- Belum ditugaskan --</option>
+									{assignees.map((assignee) => (
+										<option key={assignee.id_users} value={assignee.id_users}>
+											{assignee.name}
+										</option>
+									))}
+								</select>
+							</label>
+						) : (
+							<ReadOnlyField label="Petugas yang Ditugaskan" value={report.petugas} />
+						)}
 
 						<label className="mt-4 block">
 							<span className="mb-1.5 block text-[11px] font-semibold text-[#163B5B]">
@@ -298,9 +329,21 @@ export default function DetailLaporanMasuk() {
 							title="Lampiran Bukti Foto"
 							description="Dokumentasi visual kejadian terunggah"
 						/>
-							<div className="overflow-hidden rounded-lg border border-slate-100">
-								<img src={previewUrl ? previewUrl : 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSNuVA_8s_RSw64TP8cOureZ-Hibw7FRRDlMvS8NMXTkUlCmXlJ5yAO46PC&s=10'} alt="Pratinjau lampiran bukti laporan" className="w-full object-contain bg-slate-50" />
+						{report.bukti_pendukung?.length ? (
+							<div className="grid gap-3 sm:grid-cols-2">
+								{report.bukti_pendukung.map((evidence, index) => (
+									<img
+										key={evidence.id_bukti}
+										crossOrigin="use-credentials"
+										src={getReportEvidenceUrl(evidence.id_bukti)}
+										alt={`Bukti laporan ${index + 1}`}
+										className="max-h-72 w-full rounded-lg border border-slate-100 bg-slate-50 object-contain"
+									/>
+								))}
 							</div>
+						) : (
+							<p className="text-xs text-slate-500">Tidak ada lampiran bukti untuk laporan ini.</p>
+						)}
 					</section>
 				</div>
 			</div>
@@ -325,6 +368,13 @@ export default function DetailLaporanMasuk() {
 			</form>
 		</>
 		)}
+		<Toast
+			isOpen={Boolean(toast)}
+			type={toast?.type}
+			title={toast?.title}
+			message={toast?.message}
+			onClose={() => setToast(null)}
+		/>
 		</DashboardLayout>
 	);
 }

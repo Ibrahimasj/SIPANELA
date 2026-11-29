@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ReportController;
+use App\Http\Controllers\Api\SurveyController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('throttle:6,1')->group(function () {
@@ -12,9 +13,17 @@ Route::middleware('throttle:6,1')->group(function () {
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/user', [AuthController::class, 'user']);
+    Route::get('/reports', [ReportController::class, 'index']);
+    Route::get('/reports/assignees', [ReportController::class, 'assignees']);
+    Route::get('/reports/evidence/{evidence}', [ReportController::class, 'showEvidence'])->whereNumber('evidence');
+    Route::get('/reports/{report}', [ReportController::class, 'show'])->whereNumber('report');
+    Route::patch('/reports/{report}', [ReportController::class, 'update'])->whereNumber('report');
     Route::get('/my-reports', [ReportController::class, 'myLatestReport']);
     Route::get('/my-reports/evidence/{evidence}', [ReportController::class, 'showEvidence'])
         ->whereNumber('evidence')
         ->name('reports.evidence');
     Route::post('/reports', [ReportController::class, 'store']);
+    Route::get('/surveys', [SurveyController::class, 'index']);
+    Route::get('/surveys/{reportId}', [SurveyController::class, 'show'])->whereNumber('reportId');
+    Route::post('/surveys/{reportId}', [SurveyController::class, 'store'])->whereNumber('reportId');
 });

@@ -17,14 +17,17 @@ class AuthApiTest extends TestCase
             'name' => 'Test Pelapor',
             'username' => 'test_pelapor',
             'email' => 'pelapor@example.com',
+            'no_hp' => '08123456789',
             'password' => 'password123',
             'password_confirmation' => 'password123',
             'role' => 'superadmin',
         ]);
 
         $response->assertCreated()
-            ->assertJsonPath('user.role', User::DEFAULT_ROLE)
-            ->assertJsonMissingPath('access_token');
+            ->assertJsonPath('status', 'success')
+            ->assertJsonPath('message', 'Anda telah berhasil daftar.')
+            ->assertJsonPath('data.user.role', User::DEFAULT_ROLE)
+            ->assertJsonMissingPath('data.access_token');
 
         $user = User::query()->where('email', 'pelapor@example.com')->firstOrFail();
 
@@ -47,9 +50,10 @@ class AuthApiTest extends TestCase
 
         $login->assertOk()
             ->assertCookie(config('session.cookie'))
-            ->assertJsonPath('user.id_users', $user->id_users)
-            ->assertJsonPath('user.role', 'superadmin')
-            ->assertJsonMissingPath('access_token');
+            ->assertJsonPath('status', 'success')
+            ->assertJsonPath('data.user.id_users', $user->id_users)
+            ->assertJsonPath('data.user.role', 'superadmin')
+            ->assertJsonMissingPath('data.access_token');
 
         $this->assertTrue($login->getCookie(config('session.cookie'))->isHttpOnly());
         $this->assertAuthenticatedAs($user, 'web');
@@ -57,7 +61,9 @@ class AuthApiTest extends TestCase
         $this->actingAs($user, 'web')
             ->withHeader('Origin', 'http://localhost:5173')
             ->postJson('/api/logout')
-            ->assertOk();
+            ->assertOk()
+            ->assertJsonPath('status', 'success')
+            ->assertJsonPath('data', null);
         $this->assertGuest('web');
     }
 
@@ -68,13 +74,29 @@ class AuthApiTest extends TestCase
         $this->withHeader('Origin', 'http://localhost:5173')->postJson('/api/login', [
             'username' => $user->email,
             'password' => 'wrong-password',
-        ])->assertUnauthorized();
+        ])->assertUnauthorized()
+            ->assertJsonPath('status', 'error')
+            ->assertJsonPath('message', 'Username dan password tidak sesuai.')
+            ->assertJsonPath('data', null);
     }
 
     public function test_user_endpoint_requires_authentication(): void
     {
         $this->withHeader('Origin', 'http://localhost:5173')
             ->getJson('/api/user')
-            ->assertUnauthorized();
+            ->assertUnauthorized()
+            ->assertJsonPath('status', 'error')
+            ->assertJsonPath('data', null);
+    }
+
+    public function test_validation_errors_use_the_standard_api_error_envelope(): void
+    {
+        $this->postJson('/api/register', [])
+            ->assertUnprocessable()
+            ->assertJsonPath('status', 'error')
+            ->assertJsonStructure([
+                'message',
+                'data' => ['errors' => ['name']],
+            ]);
     }
 }

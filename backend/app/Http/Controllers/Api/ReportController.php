@@ -6,18 +6,109 @@ use App\Http\Controllers\Controller;
 use App\Models\BuktiPendukung;
 use App\Models\JenisLaporan;
 use App\Models\Laporan;
+use App\Models\User;
+use App\Support\ApiResponse;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 class ReportController extends Controller
 {
+    public function index(Request $request): JsonResponse
+    {
+        $reports = $this->visibleReportsQuery($request)
+            ->with([
+                'jenis:id_jenis,nama_jenis',
+                'pelapor:id_users,name,username',
+                'petugas:id_users,name,username',
+                'buktiPendukung:id_bukti,id_laporan',
+            ])
+            ->withCount('buktiPendukung')
+            ->latest('tanggal_laporan')
+            ->get();
+
+        return ApiResponse::success(
+            ['reports' => $reports->map(fn (Laporan $report): array => $this->reportPayload($report))],
+            'Data laporan berhasil diambil.',
+        );
+    }
+
+    public function show(Request $request, int $report): JsonResponse
+    {
+        $report = $this->visibleReportsQuery($request)
+            ->with([
+                'jenis:id_jenis,nama_jenis',
+                'pelapor:id_users,name,username',
+                'petugas:id_users,name,username',
+                'buktiPendukung:id_bukti,id_laporan',
+            ])
+            ->withCount('buktiPendukung')
+            ->findOrFail($report);
+
+        return ApiResponse::success(
+            ['report' => $this->reportPayload($report)],
+            'Detail laporan berhasil diambil.',
+        );
+    }
+
+    public function assignees(Request $request): JsonResponse
+    {
+        abort_unless($request->user()->role === 'superadmin', 403);
+
+        return ApiResponse::success([
+            'users' => User::query()
+                ->where('role', 'petugas')
+                ->orderBy('name')
+                ->get(['id_users', 'name', 'username'])
+                ->map(fn (User $user): array => [
+                    'id_users' => $user->getKey(),
+                    'name' => $user->name ?: $user->username,
+                ]),
+        ], 'Data petugas berhasil diambil.');
+    }
+
+    public function update(Request $request, int $report): JsonResponse
+    {
+        $user = $request->user();
+        $report = $this->visibleReportsQuery($request)->findOrFail($report);
+
+        $rules = [
+            'status' => ['sometimes', 'required', Rule::in(['menunggu', 'diverifikasi', 'investigasi', 'selesai', 'ditolak'])],
+            'catatan_penanganan' => ['sometimes', 'nullable', 'string', 'max:5000'],
+            'hasil_akhir' => ['sometimes', 'nullable', 'string', 'max:5000'],
+        ];
+
+        $rules['id_petugas'] = $user->role === 'superadmin'
+            ? ['sometimes', 'nullable', 'integer', Rule::exists('users', 'id_users')->where('role', 'petugas')]
+            : ['prohibited'];
+
+        $validated = $request->validate($rules);
+        if ($validated === []) {
+            return ApiResponse::error('Tidak ada perubahan yang dikirim.', null, 422);
+        }
+
+        $report->fill($validated)->save();
+
+        $report->load([
+            'jenis:id_jenis,nama_jenis',
+            'pelapor:id_users,name,username',
+            'petugas:id_users,name,username',
+            'buktiPendukung:id_bukti,id_laporan',
+        ])->loadCount('buktiPendukung');
+
+        return ApiResponse::success(
+            ['report' => $this->reportPayload($report)],
+            'Laporan berhasil diperbarui.',
+        );
+    }
+
     public function myLatestReport(Request $request): JsonResponse
     {
         $report = Laporan::query()
@@ -30,7 +121,7 @@ class ReportController extends Controller
             ->latest('tanggal_laporan')
             ->first();
 
-        return response()->json([
+        return ApiResponse::success([
             'report' => $report ? [
                 'id_laporan' => $report->id_laporan,
                 'kategori' => $report->jenis->nama_jenis,
@@ -47,15 +138,24 @@ class ReportController extends Controller
                     ])
                     ->values(),
             ] : null,
-        ]);
+        ], 'Status laporan berhasil diambil.');
     }
 
     public function showEvidence(Request $request, int $evidence): StreamedResponse
     {
+        $user = $request->user();
         $file = BuktiPendukung::query()
             ->whereKey($evidence)
-            ->whereHas('laporan', fn (Builder $query) => $query
-                ->where('id_user', $request->user()->getKey()))
+            ->whereHas('laporan', function (Builder $query) use ($user): void {
+                if ($user->role === 'superadmin') {
+                    return;
+                }
+
+                $query->where(
+                    $user->role === 'petugas' ? 'id_petugas' : 'id_user',
+                    $user->getKey(),
+                );
+            })
             ->firstOrFail();
 
         $disk = Storage::disk('local');
@@ -125,14 +225,50 @@ class ReportController extends Controller
             throw $exception;
         }
 
-        return response()->json([
-            'status' => 'success',
-            'message' => 'Laporan berhasil dikirim.',
+        return ApiResponse::success([
             'report' => [
                 'id_laporan' => $report->id_laporan,
                 'status' => $report->status,
                 'tanggal_laporan' => $report->tanggal_laporan,
             ],
-        ], 201);
+        ], 'Laporan berhasil dikirim.', 201);
+    }
+
+    private function visibleReportsQuery(Request $request): Builder
+    {
+        $user = $request->user();
+        abort_unless(in_array($user->role, ['superadmin', 'petugas'], true), 403);
+
+        $query = Laporan::query();
+        if ($user->role === 'petugas') {
+            $query->where('id_petugas', $user->getKey());
+        }
+
+        return $query;
+    }
+
+    private function reportPayload(Laporan $report): array
+    {
+        return [
+            'id_laporan' => $report->id_laporan,
+            'idTiket' => 'SPN-'.str_pad((string) $report->id_laporan, 6, '0', STR_PAD_LEFT),
+            'pelapor' => $report->pelapor->name ?: $report->pelapor->username,
+            'kategori' => $report->jenis->nama_jenis,
+            'lokasi' => $report->nama_tempat.' — '.$report->detail_tempat,
+            'waktu' => $report->tanggal_laporan->toIso8601String(),
+            'waktu_kejadian' => $report->waktu_kejadian->toIso8601String(),
+            'deskripsi_kejadian' => $report->deskripsi_kejadian,
+            'status' => $report->status,
+            'id_petugas' => $report->id_petugas,
+            'petugas' => $report->petugas?->name ?: $report->petugas?->username,
+            'detail' => $report->catatan_penanganan,
+            'hasilAkhir' => $report->hasil_akhir,
+            'bukti_pendukung_count' => $report->bukti_pendukung_count,
+            'bukti_pendukung' => $report->buktiPendukung
+                ->map(fn (BuktiPendukung $evidence): array => [
+                    'id_bukti' => $evidence->id_bukti,
+                ])
+                ->values(),
+        ];
     }
 }

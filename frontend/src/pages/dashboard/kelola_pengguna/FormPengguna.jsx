@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import DashboardLayout from '../../../components/common/DashboardLayout';
+import Toast from '../../../components/common/Toast.jsx';
 import { getUsers, INITIAL_USERS } from '../../../services/userService.js';
 
 export default function FormPengguna() {
 	const { id } = useParams();
 	const [users, setUsers] = useState(INITIAL_USERS);
 	const selectedUser = users.find((user) => String(user.id) === id);
-	const [message, setMessage] = useState('');
+	const [toast, setToast] = useState(null);
 
 	useEffect(() => {
 		getUsers()
@@ -17,7 +18,11 @@ export default function FormPengguna() {
 
 	function handleSubmit(event) {
 		event.preventDefault();
-		setMessage('Tampilan form sudah siap. Penyimpanan perubahan pengguna belum terhubung.');
+		setToast({
+			type: 'error',
+			title: 'Pengguna belum tersimpan',
+			message: 'Penyimpanan perubahan pengguna belum terhubung.',
+		});
 	}
 
 	if (!selectedUser) {
@@ -117,12 +122,6 @@ export default function FormPengguna() {
 						</label>
 					</div>
 
-					{message && (
-						<p role="status" className="mt-4 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800">
-							{message}
-						</p>
-					)}
-
 					<div className="mt-4 flex flex-col-reverse justify-end gap-2 border-t border-slate-200 pt-3 sm:flex-row">
 						<Link
 							to="/dashboard/pengguna"
@@ -139,6 +138,13 @@ export default function FormPengguna() {
 					</div>
 				</form>
 			</div>
+			<Toast
+				isOpen={Boolean(toast)}
+				type={toast?.type}
+				title={toast?.title}
+				message={toast?.message}
+				onClose={() => setToast(null)}
+			/>
 		</DashboardLayout>
 	);
 }

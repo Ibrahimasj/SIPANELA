@@ -14,6 +14,11 @@ const STATUS_DETAILS = {
 		className: 'bg-blue-100 text-blue-800',
 		description: 'Laporan sedang diverifikasi oleh petugas.',
 	},
+	investigasi: {
+		label: 'Investigasi',
+		className: 'bg-amber-100 text-amber-800',
+		description: 'Laporan sedang ditangani melalui proses investigasi.',
+	},
 	selesai: {
 		label: 'Selesai',
 		className: 'bg-emerald-100 text-emerald-800',
@@ -29,6 +34,7 @@ const STATUS_DETAILS = {
 const STATUS_FLOW = [
 	{ key: 'menunggu', title: 'Menunggu' },
 	{ key: 'diverifikasi', title: 'Diverifikasi' },
+	{ key: 'investigasi', title: 'Investigasi' },
 	{ key: 'selesai', title: 'Selesai' },
 ];
 
