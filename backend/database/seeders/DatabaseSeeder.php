@@ -18,8 +18,13 @@ class DatabaseSeeder extends Seeder
         // User::factory(10)->create();
 
         User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+            'name' => "superadmin",
+            'username' => "superadmin",
+            'email' => "test@gmail.com",
+            'jabatan' => "dosen",
+            'no_hp' => '0895601710055',
+            'role' => "superadmin",
+            'password' => "superadmin123",
         ]);
     }
 }

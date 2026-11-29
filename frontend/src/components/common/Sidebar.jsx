@@ -2,29 +2,30 @@ import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import Logo from '../../assets/logo_sipanela.svg';
 import Icon from './Icon';
+import { useAuth } from '../../contexts/authContext.js';
 
 const menuItems = [
 	{
 		title: 'Menu Utama',
 		links: [
-			{ to: '/dashboard', label: 'Dashboard', icon: 'grid-3x3-gap-fill' },
-			{ to: '/dashboard/laporan', label: 'Laporan Masuk', icon: 'file-earmark-text' },
-			{ to: '/dashboard/rekapitulasi', label: 'Rekapitulasi', icon: 'bar-chart-line-fill' },
-			{ to: '/dashboard/status', label: 'Status Laporan', icon: 'clock' },
-			{ to: '/dashboard/survey', label: 'Survey Kepuasan', icon: 'square-check' },
+			{ to: '/dashboard', label: 'Dashboard', icon: 'grid-3x3-gap-fill', roles: ['superadmin', 'petugas'] },
+			{ to: '/dashboard/laporan', label: 'Laporan Masuk', icon: 'file-earmark-text', roles: ['superadmin', 'petugas'] },
+			{ to: '/dashboard/rekapitulasi', label: 'Rekapitulasi', icon: 'bar-chart-line-fill', roles: ['superadmin', 'petugas'] },
+			{ to: '/dashboard/status', label: 'Status Laporan', icon: 'clock', roles: ['pelapor'] },
+			{ to: '/dashboard/survey', label: 'Survey Kepuasan', icon: 'square-check', roles: ['pelapor'] },
 		]
 	},
 	{
 		title: 'Menu Artikel',
 		links: [
-			{ to: '/dashboard/kategori', label: 'Kelola Kategori', icon: 'tags-fill' },
-			{ to: '/dashboard/artikel', label: 'Kelola Artikel', icon: 'file-earmark-post-fill' },
+			{ to: '/dashboard/kategori', label: 'Kelola Kategori', icon: 'tags-fill', roles: ['superadmin'] },
+			{ to: '/dashboard/artikel', label: 'Kelola Artikel', icon: 'file-earmark-post-fill', roles: ['superadmin', 'petugas'] },
 		]
 	},
 	{
 		title: 'Menu Pengguna',
 		links: [
-			{ to: '/dashboard/pengguna', label: 'Kelola Pengguna', icon: 'users-round' },
+			{ to: '/dashboard/pengguna', label: 'Kelola Pengguna', icon: 'users-round', roles: ['superadmin'] },
 		]
 	},
 ];
@@ -32,6 +33,13 @@ const menuItems = [
 export default function Sidebar() {
 	const location = useLocation();
 	const [isOpen, setIsOpen] = useState(false);
+	const { user } = useAuth();
+	const visibleMenuItems = menuItems
+		.map((section) => ({
+			...section,
+			links: section.links.filter((link) => link.roles.includes(user?.role)),
+		}))
+		.filter((section) => section.links.length > 0);
 
 	const isActive = (path) => path === '/dashboard'
 		? location.pathname === path
@@ -71,8 +79,8 @@ export default function Sidebar() {
 					</Link>
 
 					{/* Menus Loop */}
-					{menuItems.map((section, idx) => (
-						<div key={idx}>
+					{visibleMenuItems.map((section) => (
+						<div key={section.title}>
 							<p className="text-[11px] uppercase font-bold text-gray-400 tracking-wider mb-4 px-3">{section.title}</p>
 							<nav className="space-y-1.5" onClick={() => setIsOpen(false)}>
 								{section.links.map((link) => (

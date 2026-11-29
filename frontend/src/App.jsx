@@ -1,4 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { AuthProvider } from './contexts/AuthContext.jsx';
+import ProtectedRoute from './components/common/ProtectedRoute.jsx';
 import Beranda from './pages/landing/Beranda.jsx';
 import Edukasi from './pages/landing/Edukasi/Edukasi.jsx';
 import ArtikelDetail from './pages/landing/Edukasi/ArtikelDetail.jsx';
@@ -25,40 +27,51 @@ import LupaPassword from './pages/landing/login/LupaPassword.jsx';
 import VerifikasiOtp from './pages/landing/login/VerifikasiOtp.jsx';
 import PasswordBaru from './pages/landing/login/PasswordBaru.jsx';
 
+const ALL_ROLES = ['superadmin', 'petugas', 'pelapor'];
+const ADMIN_AND_STAFF = ['superadmin', 'petugas'];
+const SUPERADMIN = ['superadmin'];
+const REPORTER = ['pelapor'];
+
+function protect(element, allowedRoles = ALL_ROLES) {
+  return <ProtectedRoute allowedRoles={allowedRoles}>{element}</ProtectedRoute>;
+}
+
 export default function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Beranda />} />
-        <Route path="/edukasi" element={<Edukasi />} />
-        <Route path="/edukasi/artikel" element={<ArtikelDetail />} />
-        <Route path="/lapor" element={<Lapor />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/lupa-password" element={<LupaPassword />} />
-        <Route path="/verifikasi-otp" element={<VerifikasiOtp />} />
-        <Route path="/password-baru" element={<PasswordBaru />} />
-        <Route path="/register" element={<Register />} />
-        <Route path="/tentang" element={<Tentang />} />
-        
-        <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/dashboard/profil" element={<Profil />} />
-        <Route path="/dashboard/ubah-password" element={<UbahPassword />} />
-        <Route path="/dashboard/status" element={<Status />} />
-        <Route path="/dashboard/survey" element={<SurveyKepuasan />} />
-        <Route path="/dashboard/survey/:ticketId" element={<DetailSurveyKepuasan />} />
-        <Route path="/dashboard/laporan" element={<LaporanMasuk />} />
-        <Route path="/dashboard/laporan/:ticketId" element={<DetailLaporanMasuk />} />
-        <Route path="/dashboard/rekapitulasi" element={<Rekapitulasi />} />
-        <Route path="/dashboard/kategori" element={<KelolaKategori />} />
-        <Route path="/dashboard/kategori/tambah" element={<FormKategori />} />
-        <Route path="/dashboard/kategori/:id/edit" element={<FormKategori mode="edit" />} />
-        <Route path="/dashboard/pengguna" element={<KelolaPengguna />} />
-        <Route path="/dashboard/pengguna/:id/edit" element={<FormPengguna />} />
-        <Route path="/dashboard/artikel" element={<KelolaArtikel />} />
-        <Route path="/dashboard/artikel/tambah" element={<FormArtikel />} />
-        <Route path="/dashboard/artikel/:id/edit" element={<FormArtikel mode="edit" />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </BrowserRouter>
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<Beranda />} />
+          <Route path="/edukasi" element={<Edukasi />} />
+          <Route path="/edukasi/artikel" element={<ArtikelDetail />} />
+          <Route path="/lapor" element={protect(<Lapor />)} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/lupa-password" element={<LupaPassword />} />
+          <Route path="/verifikasi-otp" element={<VerifikasiOtp />} />
+          <Route path="/password-baru" element={<PasswordBaru />} />
+          <Route path="/register" element={<Register />} />
+          <Route path="/tentang" element={<Tentang />} />
+
+          <Route path="/dashboard" element={protect(<Dashboard />, ADMIN_AND_STAFF)} />
+          <Route path="/dashboard/profil" element={protect(<Profil />)} />
+          <Route path="/dashboard/ubah-password" element={protect(<UbahPassword />)} />
+          <Route path="/dashboard/status" element={protect(<Status />, REPORTER)} />
+          <Route path="/dashboard/survey" element={protect(<SurveyKepuasan />, REPORTER)} />
+          <Route path="/dashboard/survey/:ticketId" element={protect(<DetailSurveyKepuasan />, REPORTER)} />
+          <Route path="/dashboard/laporan" element={protect(<LaporanMasuk />, ADMIN_AND_STAFF)} />
+          <Route path="/dashboard/laporan/:ticketId" element={protect(<DetailLaporanMasuk />, ADMIN_AND_STAFF)} />
+          <Route path="/dashboard/rekapitulasi" element={protect(<Rekapitulasi />, ADMIN_AND_STAFF)} />
+          <Route path="/dashboard/kategori" element={protect(<KelolaKategori />, SUPERADMIN)} />
+          <Route path="/dashboard/kategori/tambah" element={protect(<FormKategori />, SUPERADMIN)} />
+          <Route path="/dashboard/kategori/:id/edit" element={protect(<FormKategori mode="edit" />, SUPERADMIN)} />
+          <Route path="/dashboard/pengguna" element={protect(<KelolaPengguna />, SUPERADMIN)} />
+          <Route path="/dashboard/pengguna/:id/edit" element={protect(<FormPengguna />, SUPERADMIN)} />
+          <Route path="/dashboard/artikel" element={protect(<KelolaArtikel />, ADMIN_AND_STAFF)} />
+          <Route path="/dashboard/artikel/tambah" element={protect(<FormArtikel />, ADMIN_AND_STAFF)} />
+          <Route path="/dashboard/artikel/:id/edit" element={protect(<FormArtikel mode="edit" />, ADMIN_AND_STAFF)} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
   );
 }

@@ -11,7 +11,7 @@ class AuthApiTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_registration_creates_a_pelapor_and_returns_a_token(): void
+    public function test_registration_creates_a_pelapor_without_returning_a_token(): void
     {
         $response = $this->postJson('/api/register', [
             'name' => 'Test Pelapor',
@@ -19,13 +19,12 @@ class AuthApiTest extends TestCase
             'email' => 'pelapor@example.com',
             'password' => 'password123',
             'password_confirmation' => 'password123',
-            'role' => 'admin',
+            'role' => 'superadmin',
         ]);
 
         $response->assertCreated()
             ->assertJsonPath('user.role', User::DEFAULT_ROLE)
-            ->assertJsonPath('token_type', 'Bearer')
-            ->assertJsonStructure(['access_token']);
+            ->assertJsonMissingPath('access_token');
 
         $user = User::query()->where('email', 'pelapor@example.com')->firstOrFail();
 
@@ -33,33 +32,49 @@ class AuthApiTest extends TestCase
         $this->assertTrue(Hash::check('password123', $user->password));
     }
 
-    public function test_login_accepts_email_or_username_and_logout_revokes_the_token(): void
+    public function test_superadmin_login_uses_a_session_cookie_and_logout_ends_the_session(): void
     {
         $user = User::factory()->create([
-            'username' => 'test_pelapor',
-            'email' => 'pelapor@example.com',
+            'username' => 'test_superadmin',
+            'email' => 'superadmin@example.com',
+            'role' => 'superadmin',
         ]);
 
-        $login = $this->postJson('/api/login', [
-            'login' => $user->username,
+        $login = $this->withHeader('Origin', 'http://localhost:5173')->postJson('/api/login', [
+            'username' => $user->username,
             'password' => 'password',
         ]);
 
-        $login->assertOk()->assertJsonStructure(['access_token']);
-        $token = $login->json('access_token');
+        $login->assertOk()
+            ->assertCookie(config('session.cookie'))
+            ->assertJsonPath('user.id_users', $user->id_users)
+            ->assertJsonPath('user.role', 'superadmin')
+            ->assertJsonMissingPath('access_token');
 
-        $this->withToken($token)->getJson('/api/user')->assertOk();
-        $this->withToken($token)->postJson('/api/logout')->assertOk();
-        $this->withToken($token)->getJson('/api/user')->assertUnauthorized();
+        $this->assertTrue($login->getCookie(config('session.cookie'))->isHttpOnly());
+        $this->assertAuthenticatedAs($user, 'web');
+
+        $this->actingAs($user, 'web')
+            ->withHeader('Origin', 'http://localhost:5173')
+            ->postJson('/api/logout')
+            ->assertOk();
+        $this->assertGuest('web');
     }
 
     public function test_invalid_credentials_are_rejected(): void
     {
         $user = User::factory()->create();
 
-        $this->postJson('/api/login', [
-            'login' => $user->email,
+        $this->withHeader('Origin', 'http://localhost:5173')->postJson('/api/login', [
+            'username' => $user->email,
             'password' => 'wrong-password',
         ])->assertUnauthorized();
+    }
+
+    public function test_user_endpoint_requires_authentication(): void
+    {
+        $this->withHeader('Origin', 'http://localhost:5173')
+            ->getJson('/api/user')
+            ->assertUnauthorized();
     }
 }

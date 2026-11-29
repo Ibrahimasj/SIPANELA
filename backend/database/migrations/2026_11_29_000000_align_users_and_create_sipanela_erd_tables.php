@@ -41,9 +41,9 @@ return new class extends Migration
             $table->increments('id_laporan');
             $table->unsignedInteger('id_user');
             $table->unsignedInteger('id_jenis');
-            $table->string('judul', 75);
-            $table->text('deskripsi_kejadian');
+            $table->text('deskripsi_kejadian'); 
             $table->string('nama_tempat', 100);
+            $table->string('detail_tempat', 150);
             $table->timestamp('waktu_kejadian');
             $table->enum('status', ['menunggu', 'diverifikasi', 'selesai', 'ditolak']);
             $table->timestamp('tanggal_laporan');

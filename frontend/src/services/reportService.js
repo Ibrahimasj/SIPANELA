@@ -112,6 +112,14 @@ export function createReport(report) {
 	return api.post('/reports', formData).then((response) => response.data);
 }
 
+export function getMyLatestReport() {
+	return api.get('/my-reports').then((response) => response.data);
+}
+
+export function getReportEvidenceUrl(evidenceId) {
+	return api.getUri({ url: `/my-reports/evidence/${encodeURIComponent(evidenceId)}` });
+}
+
 export function getReportFilterCategories() {
 	return USE_MOCK
 		? withMockDelay(REPORT_FILTER_CATEGORIES)

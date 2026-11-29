@@ -6,8 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Laravel\Sanctum\PersonalAccessToken;
 
 class AuthController extends Controller
 {
@@ -50,14 +50,10 @@ class AuthController extends Controller
         $user->role = User::DEFAULT_ROLE;
         $user->save();
 
-        $token = $user->createToken('auth_token')->plainTextToken;
-
         return response()->json([
             'status' => 'success',
             'message' => 'Anda telah berhasil daftar.',
             'user' => $this->userData($user),
-            'access_token' => $token,
-            'token_type' => 'Bearer',
         ], 201);
     }
 
@@ -79,24 +75,21 @@ class AuthController extends Controller
             ], 401);
         }
 
-        $token = $user->createToken('auth_token')->plainTextToken;
+        Auth::guard('web')->login($user);
+        $request->session()->regenerate();
 
         return response()->json([
             'status' => 'success',
             'message' => 'Anda telah berhasil login.',
             'user' => $this->userData($user),
-            'access_token' => $token,
-            'token_type' => 'Bearer',
         ]);
     }
 
     public function logout(Request $request): JsonResponse
     {
-        $token = $request->user()->currentAccessToken();
-
-        if ($token instanceof PersonalAccessToken) {
-            $token->delete();
-        }
+        Auth::guard('web')->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
 
         return response()->json([
             'message' => 'Logout berhasil.',

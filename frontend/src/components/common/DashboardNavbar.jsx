@@ -1,12 +1,35 @@
 import { useState, useRef, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import Icon from './Icon';
+import { useAuth } from '../../contexts/authContext.js';
 
 export default function DashboardNavbar() {
     const [isOpen, setIsOpen] = useState(false);
     const [isNotifOpen, setIsNotifOpen] = useState(false);
+    const [logoutError, setLogoutError] = useState('');
     const dropdownRef = useRef(null);
     const notifRef = useRef(null);
+    const { user, logout } = useAuth();
+    const navigate = useNavigate();
+    const displayName = user?.name || 'Pengguna';
+    const initials = displayName
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part[0])
+        .join('')
+        .toUpperCase();
+
+    async function handleLogout() {
+        setLogoutError('');
+
+        try {
+            await logout();
+            navigate('/login', { replace: true });
+        } catch (error) {
+            setLogoutError(error.response?.data?.message || 'Logout gagal. Silakan coba lagi.');
+        }
+    }
 
     // Menutup jika pengguna mengklik di luar area
     useEffect(() => {
@@ -169,11 +192,11 @@ export default function DashboardNavbar() {
                         className="flex items-center space-x-3 pl-4 border-l border-gray-200 focus:outline-none hover:bg-gray-100 py-2 transition-colors rounded-lg"
                     >
                         <div className="w-10 h-10 rounded-full bg-[#0B3C65] text-white flex items-center justify-center font-bold text-sm shadow-sm">
-                            AD
+                            {initials}
                         </div>
                         <div className="hidden sm:block text-left">
-                            <p className="text-sm font-bold text-gray-800 leading-none">Admin</p>
-                            <p className="text-xs text-gray-400 mt-1">Satgas Anti Narkoba</p>
+                            <p className="text-sm font-bold text-gray-800 leading-none">{displayName}</p>
+                            <p className="text-xs text-gray-400 mt-1">{user?.role}</p>
                         </div>
                         <Icon name="chevron-down" className={`w-4 h-4 text-gray-400 ml-1 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
                     </button>
@@ -184,14 +207,14 @@ export default function DashboardNavbar() {
                             {/* Profile Info Header */}
                             <div className="flex items-center space-x-3 pb-4 border-b border-gray-100">
                                 <div className="w-12 h-12 rounded-xl bg-[#0B3C65] text-white flex items-center justify-center font-bold text-base shrink-0">
-                                    AD
+                                    {initials}
                                 </div>
                                 <div className="text-left overflow-hidden">
                                     <h4 className="text-base font-bold text-[#0B3C65] leading-tight truncate">
-                                        Admin
+                                        {displayName}
                                     </h4>
                                     <p className="text-xs text-gray-400 mt-0.5 truncate">
-                                        Satgas Anti Narkoba
+                                        {user?.jabatan || user?.role}
                                     </p>
                                 </div>
                             </div>
@@ -216,10 +239,7 @@ export default function DashboardNavbar() {
                                 </Link>
 
                                 <button
-                                    onClick={() => {
-                                        // Handle logout action
-                                        console.log('Logout clicked');
-                                    }}
+                                    onClick={handleLogout}
                                     className="w-full flex items-center justify-between py-3 px-2 text-rose-500 font-semibold text-sm hover:bg-rose-50/50 rounded-lg transition-colors mt-1"
                                 >
                                     <div className="flex items-center space-x-3">
@@ -228,6 +248,7 @@ export default function DashboardNavbar() {
                                     </div>
                                     <Icon name="chevron-right" className="w-4 h-4 text-rose-400" />
                                 </button>
+                                {logoutError && <p role="alert" className="mt-2 text-xs text-rose-600">{logoutError}</p>}
                             </div>
                         </div>
                     )}

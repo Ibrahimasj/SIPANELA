@@ -1,15 +1,18 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Logo from '../../../assets/logo_sipanela.svg';
 import Icon from '../../../components/common/Icon.jsx';
 import { login } from '../../../services/authService.js';
 import Toast from '../../../components/common/Toast.jsx';
+import { useAuth } from '../../../contexts/authContext.js';
 
 export default function Login() {
     const [showPassword, setShowPassword] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [validationErrors, setValidationErrors] = useState({});
     const navigate = useNavigate();
+    const location = useLocation();
+    const { setAuthenticatedUser } = useAuth();
     const [toast, setToast] = useState({
         isOpen: false,
         type: "success",
@@ -59,7 +62,8 @@ export default function Login() {
                 password: values.password,
             });
             
-            if(response.status == "success"){
+            if (response.status === 'success') {
+                setAuthenticatedUser(response.user);
                 setToast({
                     isOpen: true,
                     type: "success",
@@ -68,8 +72,10 @@ export default function Login() {
                 });
 
                 setTimeout(() => {
-                    navigate('/dashboard');
-                }, 4500);
+                    navigate(location.state?.from?.pathname || (
+                        response.user.role === 'pelapor' ? '/dashboard/status' : '/dashboard'
+                    ), { replace: true });
+                }, 3200);
                 
             }
 
@@ -78,7 +84,7 @@ export default function Login() {
                 isOpen: true,
                 type: "error",
                 title: "Login Gagal!",
-                message: error.response.data.message,
+                message: error.response?.data?.message || 'Terjadi kesalahan saat login.',
             });
         } finally {
             setIsSubmitting(false);
