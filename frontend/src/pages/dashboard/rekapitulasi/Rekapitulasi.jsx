@@ -70,7 +70,7 @@ export default function Rekapitulasi() {
         setToast({
             type: 'success',
             title: 'Filter diterapkan',
-            message: `Menampilkan ${filteredReports.length} laporan pada rentang yang dipilih.`,
+            message: `Menampilkan laporan pada rentang yang dipilih.`,
         });
     };
 
