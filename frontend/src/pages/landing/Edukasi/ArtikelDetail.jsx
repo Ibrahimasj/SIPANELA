@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import DOMPurify from 'dompurify';
 import Footer from '../../../components/common/Footer.jsx';
 import Navbar from '../../../components/common/Navbar.jsx';
 import Icon from '../../../components/common/Icon.jsx';
@@ -104,8 +105,10 @@ export default function ArtikelDetail() {
                                 className="mt-4 aspect-16/10 w-full rounded-lg object-cover shadow-sm"
                             />
 
-                            <div className="mt-5 whitespace-pre-line text-[13px] leading-[1.75] text-[#42566C]">
-                                {article.description}
+                            <div
+                                className="mt-5 whitespace-pre-line text-[13px] leading-[1.75] text-[#42566C] [&_h1]:mb-3 [&_h1]:mt-5 [&_h1]:text-3xl [&_h1]:font-bold [&_h2]:mb-3 [&_h2]:mt-4 [&_h2]:text-2xl [&_h2]:font-semibold [&_p]:mb-3 [&_strong]:font-bold [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_blockquote]:my-3 [&_blockquote]:border-l-4 [&_blockquote]:border-slate-300 [&_blockquote]:pl-3 [&_code]:rounded [&_code]:bg-slate-100 [&_code]:px-1 [&_pre]:overflow-x-auto [&_pre]:rounded [&_pre]:bg-slate-900 [&_pre]:p-3 [&_pre]:text-white [&_a]:text-sky-700 [&_a]:underline [&_hr]:my-4 [&_hr]:border-slate-300"
+                                dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(article.description) }}
+                            >
                             </div>
                         </>
                     ) : null}

@@ -1,4 +1,5 @@
 import api from '../api/axiosConfig.js';
+import DOMPurify from 'dompurify';
 import { withMockDelay } from './mockUtils.js';
 
 export const PREVENTION_PILLARS = [
@@ -36,13 +37,25 @@ export const HERO_IMAGES = [
 ];
 
 function mapEducationArticle(article) {
+	const template = document.createElement('template');
+	template.innerHTML = DOMPurify.sanitize(article.deskripsi);
+	template.content.querySelectorAll('p,h1,h2,h3,h4,h5,h6,li,blockquote,div,pre,hr,br').forEach((element) => {
+		if (element.tagName === 'BR') {
+			element.replaceWith(document.createTextNode(' '));
+		} else {
+			element.append(document.createTextNode(' '));
+		}
+	});
+	const excerpt = template.content.textContent.replace(/\s+/g, ' ').trim();
+
 	return {
 		id: article.id_artikel,
 		category: article.kategori,
-		readTime: `${Math.max(1, Math.ceil(article.deskripsi.trim().split(/\s+/).length / 200))} menit baca`,
+		readTime: `${Math.max(1, Math.ceil(excerpt.split(/\s+/).filter(Boolean).length / 200))} menit baca`,
 		publisher: article.penulis,
 		title: article.judul,
 		description: article.deskripsi,
+		excerpt,
 		date: article.tanggal_upload,
 		image: api.getUri({ url: article.image_url }),
 		imageAlt: article.judul,

@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { EditorContent, useEditor } from '@tiptap/react';
+import StarterKit from '@tiptap/starter-kit';
 import DashboardLayout from '../../../components/common/DashboardLayout';
 import Icon from '../../../components/common/Icon';
 import Toast from '../../../components/common/Toast.jsx';
@@ -10,6 +12,39 @@ import {
 	getArticleFormCategories,
 	updateArticle,
 } from '../../../services/articleService.js';
+
+function formatEditorContent(content = '') {
+	if (!content) return '';
+	if (/<\/?(?:p|h1|h2|strong|b|em|i|u|ul|ol|li|br|blockquote|hr|pre|code|a)\b/i.test(content)) return content;
+
+	return content
+		.split(/\r?\n/)
+		.map((line) => {
+			const escapedLine = line
+				.replaceAll('&', '&amp;')
+				.replaceAll('<', '&lt;')
+				.replaceAll('>', '&gt;');
+			return `<p>${escapedLine || '<br>'}</p>`;
+		})
+		.join('');
+}
+
+function EditorToolbarButton({ label, title, active = false, disabled = false, onClick }) {
+	return (
+		<button
+			type="button"
+			title={title}
+			aria-label={title}
+			aria-pressed={active}
+			disabled={disabled}
+			onMouseDown={(event) => event.preventDefault()}
+			onClick={onClick}
+			className={`flex h-8 min-w-8 items-center justify-center rounded px-2 text-xs font-semibold hover:bg-white disabled:opacity-50 ${active ? 'bg-white text-[#0B3C65] shadow-sm' : ''}`}
+		>
+			{label}
+		</button>
+	);
+}
 
 export default function FormArtikel({ mode = 'create', initialValues = {} }) {
 	const { id } = useParams();
@@ -24,17 +59,84 @@ export default function FormArtikel({ mode = 'create', initialValues = {} }) {
 	const [reloadKey, setReloadKey] = useState(0);
 	const [judul, setJudul] = useState(initialValues.judul ?? '');
 	const [idCategory, setIdCategory] = useState('');
-	const [konten, setKonten] = useState(initialValues.konten ?? '');
 	const [thumbnail, setThumbnail] = useState(null);
 	const [visibility, setVisibility] = useState(initialValues.visibility ?? (canSetVisibility ? 'publik' : 'privasi'));
 	const [fieldErrors, setFieldErrors] = useState({});
 	const [isSaving, setIsSaving] = useState(false);
 	const [toast, setToast] = useState(null);
+	const [isLinkPanelOpen, setIsLinkPanelOpen] = useState(false);
+	const [linkHref, setLinkHref] = useState('');
+	const [linkError, setLinkError] = useState('');
+	const editor = useEditor({
+		extensions: [StarterKit.configure({
+			heading: { levels: [1, 2] },
+			link: { openOnClick: false },
+		})],
+		content: formatEditorContent(initialValues.konten),
+		immediatelyRender: false,
+		shouldRerenderOnTransaction: true,
+		editorProps: {
+			attributes: {
+				'aria-labelledby': 'isi-artikel-label',
+			},
+		},
+		onUpdate: () => {
+			setFieldErrors((current) => ({ ...current, deskripsi: undefined }));
+		},
+	});
+	const toolbarButtons = [
+		{ label: 'B', title: 'Tebal', active: editor?.isActive('bold'), onClick: () => editor?.chain().focus().toggleBold().run() },
+		{ label: 'I', title: 'Miring', active: editor?.isActive('italic'), onClick: () => editor?.chain().focus().toggleItalic().run() },
+		{ label: 'U', title: 'Garis bawah', active: editor?.isActive('underline'), onClick: () => editor?.chain().focus().toggleUnderline().run() },
+		{ label: 'H1', title: 'Judul 1', active: editor?.isActive('heading', { level: 1 }), onClick: () => editor?.chain().focus().toggleHeading({ level: 1 }).run() },
+		{ label: 'H2', title: 'Judul 2', active: editor?.isActive('heading', { level: 2 }), onClick: () => editor?.chain().focus().toggleHeading({ level: 2 }).run() },
+		{ label: 'P', title: 'Paragraf', active: editor?.isActive('paragraph'), onClick: () => editor?.chain().focus().setParagraph().run() },
+		{ label: '• List', title: 'Daftar bullet', active: editor?.isActive('bulletList'), onClick: () => editor?.chain().focus().toggleBulletList().run() },
+		{ label: '1. List', title: 'Daftar bernomor', active: editor?.isActive('orderedList'), onClick: () => editor?.chain().focus().toggleOrderedList().run() },
+		{ label: 'Kutip', title: 'Kutipan', active: editor?.isActive('blockquote'), onClick: () => editor?.chain().focus().toggleBlockquote().run() },
+		{ label: '</>', title: 'Kode inline', active: editor?.isActive('code'), onClick: () => editor?.chain().focus().toggleCode().run() },
+		{ label: '{ }', title: 'Blok kode', active: editor?.isActive('codeBlock'), onClick: () => editor?.chain().focus().toggleCodeBlock().run() },
+		{ label: 'Link', title: 'Sisipkan tautan', active: editor?.isActive('link'), onClick: () => {
+			setLinkHref(editor?.getAttributes('link').href ?? '');
+			setLinkError('');
+			setIsLinkPanelOpen((isOpen) => !isOpen);
+		} },
+		{ label: '—', title: 'Garis pemisah', onClick: () => editor?.chain().focus().setHorizontalRule().run() },
+	];
+
+	function handleLinkSubmit(event) {
+		event.preventDefault();
+		let href = linkHref.trim();
+		if (!href) {
+			setLinkError('Masukkan URL tautan.');
+			return;
+		}
+
+		if (!/^(https?:\/\/|mailto:|tel:|\/|#)/i.test(href)) {
+			href = `https://${href}`;
+		}
+
+		try {
+			const parsedUrl = new URL(href, window.location.origin);
+			if (!['http:', 'https:', 'mailto:', 'tel:'].includes(parsedUrl.protocol)) {
+				setLinkError('Gunakan URL http(s), mailto, tel, atau tautan relatif.');
+				return;
+			}
+		} catch {
+			setLinkError('URL tautan tidak valid.');
+			return;
+		}
+
+		editor?.chain().focus().extendMarkRange('link').setLink({ href }).run();
+		setIsLinkPanelOpen(false);
+		setLinkError('');
+	}
 
 	useEffect(() => {
 		let isActive = true;
 		setIsLoading(true);
 		setLoadError('');
+		setArticle(null);
 
 		Promise.all([
 			getArticleFormCategories(),
@@ -47,7 +149,6 @@ export default function FormArtikel({ mode = 'create', initialValues = {} }) {
 					setArticle(foundArticle);
 					setJudul(foundArticle.judul);
 					setIdCategory(String(foundArticle.id_category));
-					setKonten(foundArticle.konten);
 					setVisibility(foundArticle.visibility);
 				}
 			})
@@ -63,17 +164,29 @@ export default function FormArtikel({ mode = 'create', initialValues = {} }) {
 		};
 	}, [id, isEditing, reloadKey]);
 
+	useEffect(() => {
+		if (editor && article) {
+			editor.commands.setContent(formatEditorContent(article.konten), { emitUpdate: false });
+		}
+	}, [article, editor]);
+
 	async function handleSubmit(event) {
 		event.preventDefault();
 		setFieldErrors({});
 		setToast(null);
+
+		if (!editor?.getText().trim()) {
+			setFieldErrors({ deskripsi: ['Isi konten artikel wajib diisi.'] });
+			return;
+		}
+
 		setIsSaving(true);
 
 		try {
 			const payload = {
 				judul: judul.trim(),
 				id_category: Number(idCategory),
-				konten,
+				konten: editor.getHTML(),
 				thumbnail,
 			};
 			if (canSetVisibility) payload.visibility = visibility;
@@ -202,32 +315,93 @@ export default function FormArtikel({ mode = 'create', initialValues = {} }) {
 							</select>
 							{fieldErrors.id_category?.[0] && <p id="kategori-error" role="alert" className="mt-1 text-xs text-rose-600">{fieldErrors.id_category[0]}</p>}
 
-							<label htmlFor="isi-artikel" className="mt-5 block text-sm font-semibold text-slate-700">
+							<label id="isi-artikel-label" className="mt-5 block text-sm font-semibold text-slate-700">
 								Isi Konten Artikel <span className="text-rose-500">*</span>
 							</label>
 							<div className="mt-2 overflow-hidden rounded-xl border border-slate-200">
-								<div className="flex flex-wrap items-center gap-1 border-b border-slate-200 bg-blue-50 px-2 py-2 text-slate-500" aria-hidden="true">
-									{['B', 'I', 'U', 'H1', 'H2', '☷', '☰', '❞', '↗', '▧', '▦'].map((tool, index) => (
-										<span key={`${tool}-${index}`} className="flex h-7 min-w-7 items-center justify-center rounded px-1.5 text-xs font-semibold">
-											{tool}
-										</span>
+								<div className="flex flex-wrap items-center gap-1 border-b border-slate-200 bg-blue-50 px-2 py-2 text-slate-600" role="toolbar" aria-label="Pemformatan isi artikel">
+									{toolbarButtons.map((button) => (
+										<EditorToolbarButton
+											key={button.title}
+											label={button.label}
+											title={button.title}
+											active={Boolean(button.active)}
+											disabled={!editor}
+											onClick={button.onClick}
+										/>
 									))}
-									<span className="ml-auto flex h-7 items-center px-2 text-sm">↶ ↷</span>
+									<button
+										type="button"
+										title="Urungkan"
+										aria-label="Urungkan"
+										disabled={!editor?.can().undo()}
+										onMouseDown={(event) => event.preventDefault()}
+										onClick={() => editor?.chain().focus().undo().run()}
+										className="ml-auto flex h-8 items-center justify-center rounded px-2 text-sm hover:bg-white disabled:opacity-50"
+									>
+										↶
+									</button>
+									<button
+										type="button"
+										title="Ulangi"
+										aria-label="Ulangi"
+										disabled={!editor?.can().redo()}
+										onMouseDown={(event) => event.preventDefault()}
+										onClick={() => editor?.chain().focus().redo().run()}
+										className="flex h-8 items-center justify-center rounded px-2 text-sm hover:bg-white disabled:opacity-50"
+									>
+										↷
+									</button>
 								</div>
-								<textarea
-									id="isi-artikel"
-									name="konten"
-									required
-									value={konten}
+								{isLinkPanelOpen && (
+									<form onSubmit={handleLinkSubmit} className="flex flex-wrap items-end gap-2 border-b border-slate-200 bg-slate-50 p-3">
+										<label htmlFor="tautan-artikel" className="min-w-48 flex-1 text-xs font-semibold text-slate-700">
+											URL tautan
+											<input
+												id="tautan-artikel"
+												type="text"
+												value={linkHref}
+												onChange={(event) => {
+													setLinkHref(event.target.value);
+													setLinkError('');
+												}}
+												placeholder="https://contoh.com"
+												autoFocus
+												className="mt-1 block w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-normal outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
+											/>
+										</label>
+										<button type="submit" className="rounded-md bg-[#0B3C65] px-3 py-2 text-xs font-semibold text-white hover:bg-[#0A2E4D]">
+											Terapkan
+										</button>
+										{editor?.isActive('link') && (
+											<button
+												type="button"
+												onClick={() => {
+													editor.chain().focus().extendMarkRange('link').unsetLink().run();
+													setIsLinkPanelOpen(false);
+												}}
+												className="rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+											>
+												Hapus tautan
+											</button>
+										)}
+										<button
+											type="button"
+											onClick={() => setIsLinkPanelOpen(false)}
+											className="rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+										>
+											Batal
+										</button>
+										{linkError && <p role="alert" className="basis-full text-xs text-rose-600">{linkError}</p>}
+									</form>
+								)}
+								<div
 									aria-invalid={Boolean(fieldErrors.deskripsi)}
 									aria-describedby={fieldErrors.deskripsi ? 'konten-error' : undefined}
-									onChange={(event) => {
-										setKonten(event.target.value);
-										setFieldErrors((current) => ({ ...current, deskripsi: undefined }));
-									}}
-									placeholder="Tuliskan isi artikel"
-									className="min-h-64 w-full resize-y px-4 py-3 text-sm leading-6 text-slate-700 outline-none placeholder:text-slate-500 focus:ring-2 focus:ring-inset focus:ring-sky-100 sm:min-h-82.5"
-								/>
+									className="min-h-64 w-full px-4 py-3 text-sm leading-6 text-slate-700 outline-none [&_h1]:my-3 [&_h1]:text-3xl [&_h1]:font-bold [&_h2]:my-3 [&_h2]:text-2xl [&_h2]:font-semibold [&_p]:min-h-6 [&_strong]:font-bold [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_blockquote]:my-3 [&_blockquote]:border-l-4 [&_blockquote]:border-slate-300 [&_blockquote]:pl-3 [&_code]:rounded [&_code]:bg-slate-100 [&_code]:px-1 [&_pre]:overflow-x-auto [&_pre]:rounded [&_pre]:bg-slate-900 [&_pre]:p-3 [&_pre]:text-white [&_a]:text-sky-700 [&_a]:underline [&_hr]:my-4 [&_hr]:border-slate-300"
+								>
+									<EditorContent editor={editor} />
+								</div>
 							</div>
 							{fieldErrors.deskripsi?.[0] && <p id="konten-error" role="alert" className="mt-1 text-xs text-rose-600">{fieldErrors.deskripsi[0]}</p>}
 						</section>

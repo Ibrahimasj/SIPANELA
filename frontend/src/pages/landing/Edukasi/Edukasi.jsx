@@ -6,6 +6,11 @@ import Icon from '../../../components/common/Icon';
 import { getEducationArticles } from '../../../services/berandaService.js';
 
 function ArticleCard({ article }) {
+    const excerptWords = article.excerpt.trim().split(/\s+/);
+    const excerpt = excerptWords.length > 12
+        ? `${excerptWords.slice(0, 12).join(' ')}…`
+        : article.excerpt;
+
     return (
         <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-[#E1E8EF] bg-white shadow-sm transition-shadow hover:shadow-md">
             <div className="relative h-40 overflow-hidden bg-[#E8EEF3]">
@@ -34,7 +39,7 @@ function ArticleCard({ article }) {
                     {article.title}
                 </h2>
                 <p className="text-xs py-4 leading-relaxed text-[#475569]">
-                    {article.description}
+                    {excerpt}
                 </p>
 
                 <div className="mt-auto border-t border-[#E9EEF2] pt-3">

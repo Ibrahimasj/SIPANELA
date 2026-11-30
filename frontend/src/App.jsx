@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext.jsx';
 import ProtectedRoute from './components/common/ProtectedRoute.jsx';
@@ -16,7 +17,7 @@ import KelolaPengguna from './pages/dashboard/kelola_pengguna/KelolaPengguna.jsx
 import FormPengguna from './pages/dashboard/kelola_pengguna/FormPengguna.jsx';
 import KelolaArtikel from './pages/dashboard/kelola_artikel/KelolaArtikel.jsx';
 import FormKategori from './pages/dashboard/kelola_kategori/FormKategori.jsx';
-import FormArtikel from './pages/dashboard/kelola_artikel/FormArtikel.jsx';
+const FormArtikel = lazy(() => import('./pages/dashboard/kelola_artikel/FormArtikel.jsx'));
 import Rekapitulasi from './pages/dashboard/rekapitulasi/Rekapitulasi.jsx';
 import Profil from './pages/dashboard/Profil.jsx';
 import Status from './pages/dashboard/Status.jsx';
@@ -34,6 +35,14 @@ const REPORTER = ['pelapor'];
 
 function protect(element, allowedRoles = ALL_ROLES) {
   return <ProtectedRoute allowedRoles={allowedRoles}>{element}</ProtectedRoute>;
+}
+
+function protectLazy(element, allowedRoles) {
+  return (
+    <Suspense fallback={<p className="p-5 text-sm text-slate-600" role="status">Memuat formulir...</p>}>
+      {protect(element, allowedRoles)}
+    </Suspense>
+  );
 }
 
 export default function App() {
@@ -69,8 +78,8 @@ export default function App() {
           <Route path="/dashboard/pengguna/tambah" element={protect(<FormPengguna mode="create" />, SUPERADMIN)} />
           <Route path="/dashboard/pengguna/:id/edit" element={protect(<FormPengguna mode="edit" />, SUPERADMIN)} />
           <Route path="/dashboard/artikel" element={protect(<KelolaArtikel />, ADMIN_AND_STAFF)} />
-          <Route path="/dashboard/artikel/tambah" element={protect(<FormArtikel />, ADMIN_AND_STAFF)} />
-          <Route path="/dashboard/artikel/:id/edit" element={protect(<FormArtikel mode="edit" />, ADMIN_AND_STAFF)} />
+          <Route path="/dashboard/artikel/tambah" element={protectLazy(<FormArtikel />, ADMIN_AND_STAFF)} />
+          <Route path="/dashboard/artikel/:id/edit" element={protectLazy(<FormArtikel mode="edit" />, ADMIN_AND_STAFF)} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>

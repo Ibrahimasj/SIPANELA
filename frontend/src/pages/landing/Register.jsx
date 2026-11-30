@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import Logo from '../../assets/logo_sipanela.svg';
 import Icon from '../../components/common/Icon';
 import { register } from '../../services/authService.js';
@@ -22,6 +22,7 @@ export default function Register() {
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const navigate = useNavigate();
     const [validationErrors, setValidationErrors] = useState({});
     const [toast, setToast] = useState({
         isOpen: false,
@@ -122,6 +123,10 @@ export default function Register() {
 
                 form.reset();
                 setPassword("");
+
+                setTimeout(() => {
+                    navigate('/login');
+                }, 3300);
             }
         } catch (error) {
             setToast({
