@@ -62,7 +62,7 @@ export default function App() {
           <Route path="/register" element={<Register />} />
           <Route path="/tentang" element={<Tentang />} />
 
-          <Route path="/dashboard" element={protect(<Dashboard />, ADMIN_AND_STAFF)} />
+          <Route path="/dashboard" element={protect(<Dashboard />, ALL_ROLES)} />
           <Route path="/dashboard/profil" element={protect(<Profil />)} />
           <Route path="/dashboard/ubah-password" element={protect(<UbahPassword />)} />
           <Route path="/dashboard/status" element={protect(<Status />, REPORTER)} />

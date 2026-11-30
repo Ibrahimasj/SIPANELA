@@ -2,40 +2,93 @@ import Icon from '../../../components/common/Icon';
 
 const columns = () => [
     {
-        accessorKey: 'period',
-        header: '',
+        accessorKey: 'idTiket',
+        header: 'ID TIKET',
         cell: ({ row }) => (
-            <div className="flex items-start gap-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#eef3f8] text-[#334b63]">
-                    <Icon name="file-earmark-text-fill" />
-                </span>
-                <div>
-                    <div className="flex items-center gap-2 font-semibold text-[#26384c]">
-                        {row.original.period}
-                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${row.original.status === 'Terkini & Berjalan' ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-100 text-slate-500'}`}>
-                            {row.original.status}
-                        </span>
-                    </div>
-                    <p className="mt-1 text-xs text-[#8292a5]">{row.original.cases} <span className="mx-1">•</span> Ukuran: {row.original.size} <span className="mx-1">•</span></p>
-                    {row.original.note && <p className="mt-1 text-[10px] font-medium text-emerald-600">{row.original.note}</p>}
-                </div>
-            </div>
-        )
+            <span className="block max-w-16 leading-[1.35] font-bold text-[#26384c]">
+                #{row.original.idTiket}
+            </span>
+        ),
     },
     {
-        id: 'actions',
-        header: '',
-        cell: () => (
-            <div className="flex justify-end gap-2">
-                <button aria-label="Lihat rekap" className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:text-[#0B3C65]">
-                    <Icon name="eye" />
-                </button>
-                <button className="flex items-center rounded-lg bg-[#0B3C65] px-3 py-2 text-[11px] font-semibold text-white hover:bg-[#092f50]">
-                    <Icon name="download" className="mr-1" /> UNDUH
-                </button>
-            </div>
-        )
-    }
+        accessorKey: 'pelapor',
+        header: 'PELAPOR',
+        cell: ({ row }) => (
+            <span className="block min-w-20 font-medium text-[#26384c]">
+                {row.original.pelapor || '-'}
+            </span>
+        ),
+    },
+    {
+        accessorKey: 'kategori',
+        header: 'KATEGORI KASUS',
+        cell: ({ row }) => (
+            <span className="block min-w-24 font-medium text-[#26384c]">
+                {row.original.kategori || '-'}
+            </span>
+        ),
+    },
+    {
+        accessorKey: 'lokasi',
+        header: 'LOKASI KEJADIAN (KAMPUS)',
+        cell: ({ row }) => (
+            <span className="flex min-w-28 items-start leading-[1.45] text-[#26384c]">
+                <Icon name="geo-alt" className="mr-1 mt-0.5 shrink-0 text-[#91A2B5]" />
+                {row.original.lokasi || '-'}
+            </span>
+        ),
+    },
+    {
+        accessorKey: 'waktu',
+        header: 'WAKTU LAPORAN',
+        cell: ({ row }) => {
+            const date = row.original.waktu ? new Date(row.original.waktu) : null;
+            if (!date || Number.isNaN(date.getTime())) {
+                return <span className="text-[12px] text-[#26384c]">-</span>;
+            }
+
+            const dateText = new Intl.DateTimeFormat('id-ID', {
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric',
+            }).format(date);
+            const timeText = new Intl.DateTimeFormat('id-ID', {
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: false,
+                timeZone: 'Asia/Jakarta',
+            }).format(date);
+
+            return (
+                <span className="block min-w-20 text-[12px] leading-[1.45] text-[#26384c]">
+                    {dateText}<br />{timeText} WIB
+                </span>
+            );
+        },
+    },
+    {
+        accessorKey: 'status',
+        header: 'STATUS',
+        cell: ({ row }) => {
+            const status = row.original.status || '-';
+            const statusStyle = {
+                selesai: 'bg-emerald-50 text-emerald-600 ring-emerald-200',
+                investigasi: 'bg-amber-50 text-amber-700 ring-amber-200',
+                diverifikasi: 'bg-sky-50 text-sky-600 ring-sky-200',
+                verifikasi: 'bg-sky-50 text-sky-600 ring-sky-200',
+                menunggu: 'bg-slate-100 text-slate-500 ring-slate-200',
+                ditolak: 'bg-rose-50 text-rose-600 ring-rose-200',
+            }[status];
+            const label = status === '-' ? '-' : status.charAt(0).toUpperCase() + status.slice(1);
+
+            return (
+                <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 font-semibold text-[12px] ring-1 ring-inset ${statusStyle || 'bg-slate-100 text-slate-600 ring-slate-200'}`}>
+                    <span className="mr-1.5 mt-1 h-1.5 w-1.5 rounded-full bg-current" />
+                    {label}
+                </span>
+            );
+        },
+    },
 ];
 
 export default columns;

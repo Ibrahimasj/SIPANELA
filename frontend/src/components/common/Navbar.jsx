@@ -21,7 +21,7 @@ export default function Navbar({ activePage }) {
     const username = user?.username || user?.name || 'Pengguna';
     const role = user?.role || '';
     const initials = username.slice(0, 2).toUpperCase();
-    const dashboardPath = role === 'pelapor' ? '/dashboard/status' : '/dashboard';
+    const dashboardPath = '/dashboard';
 
     async function handleLogout() {
         setToast(null);

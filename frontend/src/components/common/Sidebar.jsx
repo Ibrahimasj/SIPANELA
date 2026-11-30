@@ -8,7 +8,7 @@ const menuItems = [
 	{
 		title: 'Menu Utama',
 		links: [
-			{ to: '/dashboard', label: 'Dashboard', icon: 'grid-3x3-gap-fill', roles: ['superadmin', 'petugas'] },
+			{ to: '/dashboard', label: 'Dashboard', icon: 'grid-3x3-gap-fill', roles: ['superadmin', 'petugas', 'pelapor'] },
 			{ to: '/dashboard/laporan', label: 'Laporan Masuk', icon: 'file-earmark-text', roles: ['superadmin', 'petugas'] },
 			{ to: '/dashboard/rekapitulasi', label: 'Rekapitulasi', icon: 'bar-chart-line-fill', roles: ['superadmin', 'petugas'] },
 			{ to: '/dashboard/status', label: 'Status Laporan', icon: 'clock', roles: ['pelapor'] },

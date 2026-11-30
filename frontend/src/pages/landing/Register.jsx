@@ -129,11 +129,27 @@ export default function Register() {
                 }, 3300);
             }
         } catch (error) {
+            const resData = error.response?.data;
+            const errorsObj = resData?.data?.errors;
+
+            let errorMessage = resData?.message || "Terjadi kesalahan pada server.";
+
+            // Cek jika ada objek errors (misal: { email: [...], password: [...] })
+            if (errorsObj && typeof errorsObj === "object") {
+                // Mengubah { email: ["Err 1"], password: ["Err 2"] } menjadi ["Err 1", "Err 2"]
+                const allErrors = Object.values(errorsObj).flat();
+                
+                if (allErrors.length > 0) {
+                    // Gabungkan semua pesan error dipisahkan dengan baris baru (\n) atau koma (, )
+                    errorMessage = allErrors.join(", "); 
+                }
+            }
+
             setToast({
                 isOpen: true,
                 type: "error",
                 title: "Registrasi Gagal!",
-                message: error.response?.data?.message,
+                message: errorMessage,
             });
         } finally {
             setIsSubmitting(false);

@@ -111,7 +111,7 @@ class ReportController extends Controller
 
     public function myLatestReport(Request $request): JsonResponse
     {
-        $report = Laporan::query()
+        $reports = Laporan::query()
             ->where('id_user', $request->user()->getKey())
             ->with([
                 'jenis:id_jenis,nama_jenis',
@@ -119,9 +119,23 @@ class ReportController extends Controller
             ])
             ->withCount('buktiPendukung')
             ->latest('tanggal_laporan')
-            ->first();
+            ->get();
+
+        $report = $reports->first();
+        $summary = [
+            'total' => $reports->count(),
+            'in_process' => $reports->whereIn('status', ['menunggu', 'diverifikasi', 'investigasi'])->count(),
+            'completed' => $reports->where('status', 'selesai')->count(),
+        ];
 
         return ApiResponse::success([
+            'summary' => $summary,
+            'reports' => $reports->map(fn (Laporan $item): array => [
+                'id_laporan' => $item->id_laporan,
+                'kategori' => $item->jenis->nama_jenis,
+                'status' => $item->status,
+                'tanggal_laporan' => $item->tanggal_laporan,
+            ])->values(),
             'report' => $report ? [
                 'id_laporan' => $report->id_laporan,
                 'kategori' => $report->jenis->nama_jenis,
