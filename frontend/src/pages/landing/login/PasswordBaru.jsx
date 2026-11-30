@@ -1,39 +1,70 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Logo from '../../../assets/logo_sipanela.svg';
 import Icon from '../../../components/common/Icon.jsx';
+import Toast from '../../../components/common/Toast.jsx';
+import { resetPassword } from '../../../services/authService.js';
 
 export default function PasswordBaru() {
     const [password, setPassword] = useState('');
     const [confirmation, setConfirmation] = useState('');
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmation, setShowConfirmation] = useState(false);
-    const [error, setError] = useState('');
+    const [toast, setToast] = useState(null);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const location = useLocation();
     const navigate = useNavigate();
+    const resetToken = location.state?.resetToken;
 
-    function handleSubmit(event) {
+    async function handleSubmit(event) {
         event.preventDefault();
 
         if (!password || !confirmation) {
-            setError('Masukkan password baru dan konfirmasinya.');
+            setToast({ type: 'error', title: 'Gagal Menyimpan Password', message: 'Masukkan password baru dan konfirmasinya.' });
             return;
         }
 
         if (password.length < 8) {
-            setError('Password baru minimal 8 karakter.');
+            setToast({ type: 'error', title: 'Gagal Menyimpan Password', message: 'Password baru minimal 8 karakter.' });
             return;
         }
 
         if (password !== confirmation) {
-            setError('Konfirmasi password tidak sama.');
+            setToast({ type: 'error', title: 'Gagal Menyimpan Password', message: 'Konfirmasi password tidak sama.' });
             return;
         }
 
-        setError('');
-        navigate('/login');
+        if (!resetToken) {
+            setToast({ type: 'error', title: 'Sesi Reset Tidak Valid', message: 'Silakan ulangi proses lupa password.' });
+            return;
+        }
+
+        setIsSubmitting(true);
+
+        try {
+            await resetPassword(resetToken, password, confirmation);
+            navigate('/login', {
+                state: {
+                    toast: {
+                        type: 'success',
+                        title: 'Password Berhasil Diubah',
+                        message: 'Silakan login menggunakan password baru.',
+                    },
+                },
+            });
+        } catch (requestError) {
+            setToast({
+                type: 'error',
+                title: 'Gagal Menyimpan Password',
+                message: requestError.response?.data?.message || 'Password baru gagal disimpan.',
+            });
+        } finally {
+            setIsSubmitting(false);
+        }
     }
 
     return (
+        <>
         <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#F8FAFB] px-6 py-24 font-['Poppins'] text-[#111827]">
             <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_100%_0%,rgba(56,137,190,0.58),transparent_24%),radial-gradient(ellipse_at_0%_100%,rgba(226,194,126,0.72),transparent_28%),linear-gradient(135deg,#eef2f3_0%,#fafafa_55%,#ffffff_100%)]" />
             <div className="absolute inset-0 bg-white/40 backdrop-blur-[1px]" />
@@ -69,10 +100,7 @@ export default function PasswordBaru() {
                             name="password"
                             type={showPassword ? 'text' : 'password'}
                             value={password}
-                            onChange={(event) => {
-                                setPassword(event.target.value);
-                                if (error) setError('');
-                            }}
+                            onChange={(event) => setPassword(event.target.value)}
                             autoComplete="new-password"
                             required
                             placeholder="Contoh : AdminP4GN#2025"
@@ -101,10 +129,7 @@ export default function PasswordBaru() {
                             name="confirmation"
                             type={showConfirmation ? 'text' : 'password'}
                             value={confirmation}
-                            onChange={(event) => {
-                                setConfirmation(event.target.value);
-                                if (error) setError('');
-                            }}
+                            onChange={(event) => setConfirmation(event.target.value)}
                             autoComplete="new-password"
                             required
                             placeholder="Contoh : AdminP4GN#2025"
@@ -124,20 +149,23 @@ export default function PasswordBaru() {
                         </button>
                     </div>
 
-                    {error && (
-                        <p className="mt-2 text-[11px] text-red-600" role="alert">
-                            {error}
-                        </p>
-                    )}
-
                     <button
                         type="submit"
-                        className="mt-7 h-12.25 w-full rounded-full bg-[#0B3C65] text-sm font-bold text-white shadow-[0_8px_16px_rgba(11,60,101,0.12)] transition-colors hover:bg-[#0D416A]"
+                        disabled={isSubmitting}
+                        className="mt-7 h-12.25 w-full rounded-full bg-[#0B3C65] text-sm font-bold text-white shadow-[0_8px_16px_rgba(11,60,101,0.12)] transition-colors hover:bg-[#0D416A] disabled:cursor-not-allowed disabled:opacity-70"
                     >
-                        Simpan Password Baru
+                        {isSubmitting ? 'Menyimpan...' : 'Simpan Password Baru'}
                     </button>
                 </form>
             </section>
         </main>
+        <Toast
+            isOpen={Boolean(toast)}
+            type={toast?.type}
+            title={toast?.title}
+            message={toast?.message}
+            onClose={() => setToast(null)}
+        />
+        </>
     );
 }

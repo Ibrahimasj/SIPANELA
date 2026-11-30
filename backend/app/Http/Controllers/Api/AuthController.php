@@ -9,6 +9,10 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
+use Throwable;
 
 class AuthController extends Controller
 {
@@ -100,6 +104,129 @@ class AuthController extends Controller
         );
     }
 
+    public function forgotPassword(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'string', 'email', 'max:75'],
+        ], [
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+        ]);
+
+        $email = Str::lower(trim($validated['email']));
+        $user = User::query()->whereRaw('LOWER(email) = ?', [$email])->first();
+
+        if (! $user) {
+            return ApiResponse::error('Email tidak terdaftar.', null, 404);
+        }
+
+        if ($user) {
+            $otp = (string) random_int(100000, 999999);
+            $otpKey = $this->passwordResetOtpKey($email);
+
+            Cache::put($otpKey, [
+                'otp_hash' => Hash::make($otp),
+                'attempts' => 0,
+            ], now()->addMinutes(10));
+
+            try {
+                Mail::raw(
+                    "Kode OTP reset password SIPANELA Anda adalah {$otp}. Kode berlaku selama 10 menit.",
+                    function ($message) use ($email, $user): void {
+                        $message->to($email)
+                            ->subject('Kode OTP Reset Password SIPANELA');
+                    }
+                );
+            } catch (Throwable $exception) {
+                report($exception);
+                return ApiResponse::error('Kode OTP gagal dikirim melalui email.', null, 500);
+            }
+        }else {
+            return ApiResponse::error('Email tidak terdaftar.', null, 404);
+        }
+
+        return ApiResponse::success(
+            null,
+            'Jika email terdaftar, kode verifikasi telah dikirim.',
+        );
+    }
+
+    public function verifyPasswordResetOtp(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'string', 'email', 'max:75'],
+            'otp' => ['required', 'string', 'size:6', 'regex:/^[0-9]{6}$/'],
+        ], [
+            'otp.required' => 'Kode OTP wajib diisi.',
+            'otp.size' => 'Kode OTP harus terdiri dari 6 digit.',
+            'otp.regex' => 'Kode OTP hanya boleh berisi angka.',
+        ]);
+
+        $email = Str::lower(trim($validated['email']));
+        $otpKey = $this->passwordResetOtpKey($email);
+        $otpData = Cache::get($otpKey);
+
+        if (!is_array($otpData) || !Hash::check($validated['otp'], $otpData['otp_hash'])) {
+            if (is_array($otpData)) {
+                $otpData['attempts'] = ($otpData['attempts'] ?? 0) + 1;
+                if ($otpData['attempts'] >= 5) {
+                    Cache::forget($otpKey);
+                } else {
+                    Cache::put($otpKey, $otpData, now()->addMinutes(10));
+                }
+            }
+
+            return ApiResponse::error('Kode OTP tidak valid atau sudah kedaluwarsa.', null, 422);
+        }
+
+        $resetToken = Str::random(64);
+        Cache::put(
+            $this->passwordResetTokenKey($resetToken),
+            $email,
+            now()->addMinutes(10),
+        );
+        Cache::forget($otpKey);
+
+        return ApiResponse::success([
+            'reset_token' => $resetToken,
+        ], 'Kode OTP berhasil diverifikasi.');
+    }
+
+    public function resetPassword(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'reset_token' => ['required', 'string'],
+            'password' => ['required', 'string', 'min:8', 'max:255', 'confirmed'],
+        ], [
+            'reset_token.required' => 'Token reset password tidak tersedia.',
+            'password.required' => 'Password baru wajib diisi.',
+            'password.min' => 'Password baru minimal 8 karakter.',
+            'password.confirmed' => 'Konfirmasi password baru tidak sama.',
+        ]);
+
+        $tokenKey = $this->passwordResetTokenKey($validated['reset_token']);
+        $email = Cache::get($tokenKey);
+
+        if (!is_string($email)) {
+            return ApiResponse::error('Token reset password tidak valid atau sudah kedaluwarsa.', null, 422);
+        }
+
+        $user = User::query()->whereRaw('LOWER(email) = ?', [Str::lower($email)])->first();
+        if (!$user) {
+            Cache::forget($tokenKey);
+            return ApiResponse::error('Pengguna tidak ditemukan.', null, 422);
+        }
+
+        $user->password = $validated['password'];
+        $user->save();
+        Cache::forget($tokenKey);
+
+        return ApiResponse::success(
+            null,
+            'Password baru berhasil disimpan. Silakan login kembali.',
+        );
+    }
+
     public function changePassword(Request $request): JsonResponse
     {
         $validated = $request->validate([
@@ -129,6 +256,16 @@ class AuthController extends Controller
             null,
             'Password akun Anda telah diperbarui.',
         );
+    }
+
+    private function passwordResetOtpKey(string $email): string
+    {
+        return 'password-reset:otp:'.hash('sha256', Str::lower(trim($email)));
+    }
+
+    private function passwordResetTokenKey(string $token): string
+    {
+        return 'password-reset:token:'.hash('sha256', $token);
     }
 
     /**

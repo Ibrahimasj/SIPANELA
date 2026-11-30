@@ -14,10 +14,10 @@ export default function Login() {
     const location = useLocation();
     const { setAuthenticatedUser } = useAuth();
     const [toast, setToast] = useState({
-        isOpen: false,
-        type: "success",
-        title: "",
-        message: "",
+        isOpen: Boolean(location.state?.toast),
+        type: location.state?.toast?.type || "success",
+        title: location.state?.toast?.title || "",
+        message: location.state?.toast?.message || "",
     });
 
     function validateForm(values) {

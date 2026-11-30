@@ -2,30 +2,34 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Logo from '../../../assets/logo_sipanela.svg';
 import Icon from '../../../components/common/Icon.jsx';
+import Toast from '../../../components/common/Toast.jsx';
+import { requestPasswordReset } from '../../../services/authService.js';
 
 export default function LupaPassword() {
     const [email, setEmail] = useState('');
     const [error, setError] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [toast, setToast] = useState(null);
     const navigate = useNavigate();
 
-    function handleSubmit(event) {
+    async function handleSubmit(event) {
         event.preventDefault();
 
         const normalizedEmail = email.trim();
         if (!normalizedEmail) {
-            setError('Email wajib diisi.');
+            setToast({ type: 'error', title: 'Gagal Mengirim Kode', message: 'Email wajib diisi.' });
             return;
         }
 
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
-            setError('Format email tidak valid.');
+            setToast({ type: 'error', title: 'Gagal Mengirim Kode', message: 'Format email tidak valid.' });
             return;
         }
 
         setError('');
         setIsSubmitting(true);
-        window.setTimeout(() => {
+        try {
+            await requestPasswordReset(normalizedEmail);
             navigate('/verifikasi-otp', {
                 state: {
                     email: normalizedEmail,
@@ -36,10 +40,19 @@ export default function LupaPassword() {
                     },
                 },
             });
-        }, 500);
+        } catch (requestError) {
+            setToast({
+                type: 'error',
+                title: 'Gagal Mengirim Kode',
+                message: requestError.response?.data?.message || 'Kode OTP gagal dikirim. Silakan coba lagi.',
+            });
+        } finally {
+            setIsSubmitting(false);
+        }
     }
 
     return (
+        <>
         <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#F8FAFB] px-6 py-24 font-['Poppins'] text-[#111827]">
             <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_100%_0%,rgba(56,137,190,0.58),transparent_24%),radial-gradient(ellipse_at_0%_100%,rgba(226,194,126,0.72),transparent_28%),linear-gradient(135deg,#eef2f3_0%,#fafafa_55%,#ffffff_100%)]" />
             <div className="absolute inset-0 bg-white/40 backdrop-blur-[1px]" />
@@ -115,5 +128,13 @@ export default function LupaPassword() {
                 </form>
             </section>
         </main>
+        <Toast
+            isOpen={Boolean(toast)}
+            type={toast?.type}
+            title={toast?.title}
+            message={toast?.message}
+            onClose={() => setToast(null)}
+        />
+        </>
     );
 }

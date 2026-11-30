@@ -28,3 +28,25 @@ export async function changePassword(passwordData) {
 	const response = await api.post('/change-password', passwordData);
 	return response.data;
 }
+
+export async function requestPasswordReset(email) {
+	await getCsrfCookie();
+	const response = await api.post('/forgot-password', { email });
+	return response.data;
+}
+
+export async function verifyPasswordResetOtp(email, otp) {
+	await getCsrfCookie();
+	const response = await api.post('/verify-password-reset-otp', { email, otp });
+	return response.data;
+}
+
+export async function resetPassword(resetToken, password, passwordConfirmation) {
+	await getCsrfCookie();
+	const response = await api.post('/reset-password', {
+		reset_token: resetToken,
+		password,
+		password_confirmation: passwordConfirmation,
+	});
+	return response.data;
+}
