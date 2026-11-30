@@ -118,7 +118,7 @@ export default function Login() {
                 </div>
 
                 <form className="mt-7" noValidate onSubmit={handleSubmit}>
-                    <label htmlFor="username" className="mb-2 text-sm block font-medium text-[#20242A]">Username</label>
+                    <label htmlFor="username" className="mb-2 text-sm block font-medium text-[#20242A]">NPM / NIP / NIK</label>
                     <div className="mb-5">
                         <div className={`flex items-center gap-3 rounded-full border bg-[#F9FAFB]/70 px-5 py-3.5 focus-within:ring-2 focus-within:ring-[#0B3C65]/20 ${validationErrors.username ? 'border-red-500' : 'border-[#E6E6E6]'}`}>
                             <input
@@ -127,7 +127,7 @@ export default function Login() {
                                 type="text"
                                 autoComplete="username"
                                 required
-                                placeholder="Contoh : 21753042 "
+                                placeholder="Masukkan NPM NIP atau NIK"
                                 aria-invalid={Boolean(validationErrors.username)}
                                 aria-describedby={validationErrors.username ? 'username-error' : undefined}
                                 onChange={handleFieldChange}
@@ -152,7 +152,7 @@ export default function Login() {
                             aria-invalid={Boolean(validationErrors.password)}
                             aria-describedby={validationErrors.password ? 'password-error' : undefined}
                             onChange={handleFieldChange}
-                            placeholder="Minimal 8 Karakter"
+                            placeholder="Masukkan password"
                             className="min-w-0 flex-1 bg-transparent text-xs outline-none placeholder:text-[#929292]"
                         />
                         <button

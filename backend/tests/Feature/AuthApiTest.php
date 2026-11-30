@@ -99,4 +99,42 @@ class AuthApiTest extends TestCase
                 'data' => ['errors' => ['name']],
             ]);
     }
+
+    public function test_authenticated_user_can_change_their_password(): void
+    {
+        $user = User::factory()->create([
+            'password' => 'password',
+        ]);
+
+        $this->actingAs($user, 'web')
+            ->postJson('/api/change-password', [
+                'current_password' => 'password',
+                'password' => 'password-baru-123',
+                'password_confirmation' => 'password-baru-123',
+            ])
+            ->assertOk()
+            ->assertJsonPath('status', 'success')
+            ->assertJsonPath('message', 'Password akun Anda telah diperbarui.');
+
+        $user->refresh();
+        $this->assertTrue(Hash::check('password-baru-123', $user->password));
+        $this->assertFalse(Hash::check('password', $user->password));
+    }
+
+    public function test_change_password_rejects_an_incorrect_current_password(): void
+    {
+        $user = User::factory()->create([
+            'password' => 'password',
+        ]);
+
+        $this->actingAs($user, 'web')
+            ->postJson('/api/change-password', [
+                'current_password' => 'password-salah',
+                'password' => 'password-baru-123',
+                'password_confirmation' => 'password-baru-123',
+            ])
+            ->assertUnprocessable()
+            ->assertJsonPath('status', 'error')
+            ->assertJsonPath('message', 'Password lama tidak sesuai.');
+    }
 }

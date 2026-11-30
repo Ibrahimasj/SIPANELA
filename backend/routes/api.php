@@ -20,6 +20,7 @@ Route::get('/public/articles/{article}', [ArtikelController::class, 'publicShow'
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/user', [AuthController::class, 'user']);
+    Route::post('/change-password', [AuthController::class, 'changePassword']);
     Route::get('/reports', [ReportController::class, 'index']);
     Route::get('/reports/assignees', [ReportController::class, 'assignees']);
     Route::get('/reports/evidence/{evidence}', [ReportController::class, 'showEvidence'])->whereNumber('evidence');

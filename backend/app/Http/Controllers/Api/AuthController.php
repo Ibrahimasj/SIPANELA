@@ -100,6 +100,37 @@ class AuthController extends Controller
         );
     }
 
+    public function changePassword(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'current_password' => ['required', 'string', 'max:255'],
+            'password' => ['required', 'string', 'min:8', 'max:255', 'confirmed'],
+        ], [
+            'current_password.required' => 'Password lama wajib diisi.',
+            'password.required' => 'Password baru wajib diisi.',
+            'password.min' => 'Password baru minimal 8 karakter.',
+            'password.confirmed' => 'Konfirmasi password baru tidak sama.',
+        ]);
+
+        $user = $request->user();
+
+        if (!Hash::check($validated['current_password'], $user->password)) {
+            return ApiResponse::error('Password lama tidak sesuai.', null, 422);
+        }
+
+        if (Hash::check($validated['password'], $user->password)) {
+            return ApiResponse::error('Password baru harus berbeda dari password lama.', null, 422);
+        }
+
+        $user->password = $validated['password'];
+        $user->save();
+
+        return ApiResponse::success(
+            null,
+            'Password akun Anda telah diperbarui.',
+        );
+    }
+
     /**
      * @return array<string, mixed>
      */

@@ -22,3 +22,9 @@ export async function logout() {
 	const response = await api.post('/logout');
 	return response.data;
 }
+
+export async function changePassword(passwordData) {
+	await getCsrfCookie();
+	const response = await api.post('/change-password', passwordData);
+	return response.data;
+}

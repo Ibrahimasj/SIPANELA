@@ -2,6 +2,7 @@ import { useState } from 'react';
 import DashboardLayout from '../../components/common/DashboardLayout';
 import Icon from '../../components/common/Icon';
 import Toast from '../../components/common/Toast';
+import { changePassword } from '../../services/authService.js';
 
 export default function UbahPassword() {
 	const [values, setValues] = useState({
@@ -14,45 +15,71 @@ export default function UbahPassword() {
 		newPassword: false,
 		confirmPassword: false,
 	});
-	const [error, setError] = useState('');
 	const [toast, setToast] = useState(null);
+	const [isSubmitting, setIsSubmitting] = useState(false);
+
+	function showToast(type, title, message) {
+		setToast({ type, title, message });
+	}
 
 	function updateField(event) {
 		const { name, value } = event.target;
 		setValues((current) => ({ ...current, [name]: value }));
-		setError('');
-		setToast(null);
 	}
 
 	function toggleVisibility(field) {
 		setVisible((current) => ({ ...current, [field]: !current[field] }));
 	}
 
-	function submitPassword(event) {
+	async function submitPassword(event) {
 		event.preventDefault();
 
 		if (!values.currentPassword || !values.newPassword || !values.confirmPassword) {
-			setError('Semua kolom password wajib diisi.');
+			showToast('error', 'Gagal Mengubah Password', 'Semua kolom password wajib diisi.');
 			return;
 		}
 
 		if (values.newPassword.length < 8) {
-			setError('Password baru minimal 8 karakter.');
+			showToast('error', 'Gagal Mengubah Password', 'Password baru minimal 8 karakter.');
 			return;
 		}
 
 		if (values.newPassword !== values.confirmPassword) {
-			setError('Konfirmasi password baru tidak sama.');
+			showToast('error', 'Gagal Mengubah Password', 'Konfirmasi password baru tidak sama.');
 			return;
 		}
 
-		setError('');
-		setValues({ currentPassword: '', newPassword: '', confirmPassword: '' });
-		setToast({
-			type: 'success',
-			title: 'Password Berhasil Diubah',
-			message: 'Password akun Anda telah diperbarui.',
-		});
+		setIsSubmitting(true);
+
+		try {
+			await changePassword({
+				current_password: values.currentPassword,
+				password: values.newPassword,
+				password_confirmation: values.confirmPassword,
+			});
+
+			setValues({ currentPassword: '', newPassword: '', confirmPassword: '' });
+			showToast(
+				'success',
+				'Password Berhasil Diubah',
+				'Password akun Anda telah diperbarui.'
+			);
+		} catch (requestError) {
+			const validationErrors = requestError.response?.data?.errors;
+			const firstValidationError = validationErrors
+				? Object.values(validationErrors).flat()[0]
+				: null;
+
+			showToast(
+				'error',
+				'Gagal Mengubah Password',
+				firstValidationError ||
+					requestError.response?.data?.message ||
+					'Gagal mengubah password. Silakan coba lagi.'
+			);
+		} finally {
+			setIsSubmitting(false);
+		}
 	}
 
 	function passwordField(field, label, placeholder, autoComplete) {
@@ -109,19 +136,15 @@ export default function UbahPassword() {
 							Minimal 8 karakter dengan kombinasi huruf dan angka.
 						</p>
 
-						{error && (
-							<p role="alert" className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">
-								{error}
-							</p>
-						)}
 					</div>
 
 					<div className="flex justify-end border-t border-slate-100 px-5 py-4 sm:px-6">
 						<button
 							type="submit"
-							className="rounded-lg bg-[#0B3C65] px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#092d4e] focus:outline-none focus:ring-2 focus:ring-[#0B3C65]/30"
+							disabled={isSubmitting}
+							className="rounded-lg bg-[#0B3C65] px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#092d4e] focus:outline-none focus:ring-2 focus:ring-[#0B3C65]/30 disabled:cursor-not-allowed disabled:opacity-60"
 						>
-							Simpan Password
+							{isSubmitting ? 'Menyimpan...' : 'Simpan Password'}
 						</button>
 					</div>
 				</form>

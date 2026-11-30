@@ -199,7 +199,7 @@ export default function Register() {
                         <Icon name="id-card" className="h-4 w-4 shrink-0 text-[#858585]" />
                     </RegisterField>
 
-                    <RegisterField id="identityNumber" label="Nomor Pokok Mahasiswa (NPM)" error={validationErrors.identityNumber}>
+                    <RegisterField id="identityNumber" label="NPM / NIP / NIK" error={validationErrors.identityNumber}>
                         <input
                             id="identityNumber"
                             name="identityNumber"
@@ -222,7 +222,7 @@ export default function Register() {
                             type="email"
                             autoComplete="email"
                             required
-                            placeholder="nama@polinela.ac.id"
+                            placeholder="nama@gmail.com"
                             aria-invalid={Boolean(validationErrors.email)}
                             aria-describedby={validationErrors.email ? 'email-error' : undefined}
                             onChange={handleFieldChange}
