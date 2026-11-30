@@ -211,7 +211,10 @@ export default function DetailLaporanMasuk() {
 
 					<div className="space-y-3">
 						<ReadOnlyField label="ID Tiket Aduan" value={report.idTiket} icon="lock-keyhole" trailing="Terkunci" />
-						<ReadOnlyField label="Identitas Pelapor" value={report.pelapor} />
+						<div className="grid gap-3 sm:grid-cols-2">
+							<ReadOnlyField label="Pelapor" value={report.pelapor} />
+							<ReadOnlyField label="Nomor Pelapor" value={report.no_hp} />
+						</div>
 						<div className="rounded-lg bg-[#EFF5FF] px-3 py-2 text-[10px] leading-relaxed text-slate-500">
 							<Icon name="shield-check" className="mr-1.5 text-[#0B698B]" />
 							Kerahasiaan data pelapor dilindungi dan undang-undang perlindungan saksi/pelapor internal POLINELA.
@@ -352,14 +355,14 @@ export default function DetailLaporanMasuk() {
 				<button
 					type="button"
 					onClick={() => navigate('/dashboard/laporan')}
-					className="rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+					className="rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50"
 				>
 					Batal
 				</button>
 				<button
 					type="submit"
 					disabled={isSaving}
-					className="flex items-center rounded-lg bg-[#0B3C65] px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-[#082F50] disabled:cursor-not-allowed disabled:opacity-60"
+					className="flex items-center rounded-lg bg-[#0B3C65] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#082F50] disabled:cursor-not-allowed disabled:opacity-60"
 				>
 					<Icon name="file-check" className="mr-1.5" />
 					{isSaving ? 'Menyimpan...' : 'Simpan Perubahan'}

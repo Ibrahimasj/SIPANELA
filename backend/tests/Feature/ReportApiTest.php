@@ -50,7 +50,53 @@ class ReportApiTest extends TestCase
         $this->assertDatabaseHas('bukti_pendukung', [
             'id_laporan' => $report->id_laporan,
         ]);
+        $this->assertDatabaseHas('notifikasi', [
+            'id_users' => $user->getKey(),
+            'id_laporan' => $report->id_laporan,
+            'judul' => 'Laporan berhasil dikirim',
+            'status_baca' => false,
+        ]);
 
         $evidencePath = $report->buktiPendukung()->value('file_path');
+    }
+
+    public function test_submitting_a_report_notifies_only_the_reporter_and_superadmin(): void
+    {
+        $reporter = User::factory()->create(['role' => 'pelapor']);
+        $superadmin = User::factory()->create(['role' => 'superadmin']);
+        $petugas = User::factory()->create(['role' => 'petugas']);
+        $otherReporter = User::factory()->create(['role' => 'pelapor']);
+        $jenis = JenisLaporan::query()->create([
+            'nama_jenis' => 'Pengedaran Narkotika',
+            'deskripsi' => 'Laporan dugaan pengedaran narkotika.',
+        ]);
+
+        $this->actingAs($reporter, 'web')->postJson('/api/reports', [
+            'category' => $jenis->nama_jenis,
+            'description' => 'Terlihat transaksi mencurigakan di kantin.',
+            'dateTime' => '2026-11-29T19:00',
+            'zone' => 'Kantin GKB',
+            'specificLocation' => 'Meja pojok dekat pintu keluar',
+        ])->assertCreated();
+
+        $report = Laporan::query()->firstOrFail();
+
+        $this->assertDatabaseHas('notifikasi', [
+            'id_users' => $reporter->getKey(),
+            'id_laporan' => $report->id_laporan,
+            'judul' => 'Laporan berhasil dikirim',
+        ]);
+        $this->assertDatabaseHas('notifikasi', [
+            'id_users' => $superadmin->getKey(),
+            'id_laporan' => $report->id_laporan,
+            'judul' => 'Laporan baru memerlukan tindakan',
+        ]);
+        $this->assertDatabaseMissing('notifikasi', [
+            'id_users' => $petugas->getKey(),
+            'id_laporan' => $report->id_laporan,
+        ]);
+        $this->assertDatabaseMissing('notifikasi', [
+            'id_users' => $otherReporter->getKey(),
+        ]);
     }
 }

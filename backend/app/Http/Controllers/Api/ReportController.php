@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\BuktiPendukung;
 use App\Models\JenisLaporan;
 use App\Models\Laporan;
+use App\Models\Notifikasi;
 use App\Models\User;
 use App\Support\ApiResponse;
 use Illuminate\Database\Eloquent\Builder;
@@ -45,7 +46,7 @@ class ReportController extends Controller
         $report = $this->visibleReportsQuery($request)
             ->with([
                 'jenis:id_jenis,nama_jenis',
-                'pelapor:id_users,name,username',
+                'pelapor:id_users,name,username,no_hp',
                 'petugas:id_users,name,username',
                 'buktiPendukung:id_bukti,id_laporan',
             ])
@@ -94,7 +95,22 @@ class ReportController extends Controller
             return ApiResponse::error('Tidak ada perubahan yang dikirim.', null, 422);
         }
 
+        $wasAssignedTo = $report->id_petugas;
         $report->fill($validated)->save();
+
+        if (array_key_exists('id_petugas', $validated)
+            && $validated['id_petugas']
+            && (int) $validated['id_petugas'] !== (int) $wasAssignedTo) {
+            $ticketNumber = 'SPN-'.str_pad((string) $report->id_laporan, 6, '0', STR_PAD_LEFT);
+            Notifikasi::query()->create([
+                'id_users' => $validated['id_petugas'],
+                'id_laporan' => $report->id_laporan,
+                'judul' => 'Laporan ditugaskan kepada Anda',
+                'pesan' => "Laporan {$ticketNumber} ditugaskan kepada Anda untuk ditindaklanjuti.",
+                'status_baca' => false,
+                'tanggal' => now(),
+            ]);
+        }
 
         $report->load([
             'jenis:id_jenis,nama_jenis',
@@ -229,6 +245,29 @@ class ReportController extends Controller
                     ]);
                 }
 
+                $ticketNumber = 'SPN-'.str_pad((string) $report->id_laporan, 6, '0', STR_PAD_LEFT);
+                $notifications = [[
+                    'id_users' => $userId,
+                    'id_laporan' => $report->id_laporan,
+                    'judul' => 'Laporan berhasil dikirim',
+                    'pesan' => "Laporan {$ticketNumber} telah diterima dan menunggu peninjauan.",
+                    'status_baca' => false,
+                    'tanggal' => now(),
+                ]];
+
+                foreach (User::query()->where('role', 'superadmin')->pluck('id_users') as $recipientId) {
+                    $notifications[] = [
+                        'id_users' => $recipientId,
+                        'id_laporan' => $report->id_laporan,
+                        'judul' => 'Laporan baru memerlukan tindakan',
+                        'pesan' => "Laporan {$ticketNumber} di {$report->nama_tempat} menunggu peninjauan.",
+                        'status_baca' => false,
+                        'tanggal' => now(),
+                    ];
+                }
+
+                Notifikasi::query()->insert($notifications);
+
                 return $report;
             });
         } catch (Throwable $exception) {
@@ -246,6 +285,37 @@ class ReportController extends Controller
                 'tanggal_laporan' => $report->tanggal_laporan,
             ],
         ], 'Laporan berhasil dikirim.', 201);
+    }
+
+    public function notifications(Request $request): JsonResponse
+    {
+        $notifications = Notifikasi::query()
+            ->where('id_users', $request->user()->getKey())
+            ->latest('tanggal')
+            ->limit(30)
+            ->get();
+
+        return ApiResponse::success([
+            'notifications' => $notifications->map(fn (Notifikasi $notification): array => [
+                'id_notifikasi' => $notification->id_notifikasi,
+                'id_laporan' => $notification->id_laporan,
+                'judul' => $notification->judul,
+                'pesan' => $notification->pesan,
+                'status_baca' => $notification->status_baca,
+                'tanggal' => $notification->tanggal->toIso8601String(),
+            ])->values(),
+            'unread_count' => $notifications->where('status_baca', false)->count(),
+        ], 'Notifikasi berhasil diambil.');
+    }
+
+    public function markNotificationsAsRead(Request $request): JsonResponse
+    {
+        Notifikasi::query()
+            ->where('id_users', $request->user()->getKey())
+            ->where('status_baca', false)
+            ->update(['status_baca' => true]);
+
+        return ApiResponse::success(null, 'Notifikasi telah ditandai dibaca.');
     }
 
     private function visibleReportsQuery(Request $request): Builder
@@ -267,6 +337,7 @@ class ReportController extends Controller
             'id_laporan' => $report->id_laporan,
             'idTiket' => 'SPN-'.str_pad((string) $report->id_laporan, 6, '0', STR_PAD_LEFT),
             'pelapor' => $report->pelapor->name ?: $report->pelapor->username,
+            'no_hp' => $report->pelapor->no_hp ?: $report->pelapor->no_hp,
             'kategori' => $report->jenis->nama_jenis,
             'lokasi' => $report->nama_tempat.' — '.$report->detail_tempat,
             'waktu' => $report->tanggal_laporan->toIso8601String(),

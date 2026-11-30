@@ -74,6 +74,31 @@ class ReportManagementApiTest extends TestCase
             'id_laporan' => $report->id_laporan,
             'id_petugas' => $petugas->getKey(),
         ]);
+        $this->assertDatabaseHas('notifikasi', [
+            'id_users' => $petugas->getKey(),
+            'id_laporan' => $report->id_laporan,
+            'judul' => 'Laporan ditugaskan kepada Anda',
+            'status_baca' => false,
+        ]);
+    }
+
+    public function test_superadmin_does_not_notify_a_petugas_when_report_is_not_assigned(): void
+    {
+        $superadmin = User::factory()->create(['role' => 'superadmin']);
+        $petugas = User::factory()->create(['role' => 'petugas']);
+        $reporter = User::factory()->create(['role' => 'pelapor']);
+        $report = $this->createReport($reporter, $this->createJenis(), null);
+
+        $this->actingAs($superadmin, 'web')
+            ->patchJson('/api/reports/'.$report->id_laporan, [
+                'status' => 'diverifikasi',
+            ])
+            ->assertOk();
+
+        $this->assertDatabaseMissing('notifikasi', [
+            'id_users' => $petugas->getKey(),
+            'id_laporan' => $report->id_laporan,
+        ]);
     }
 
     public function test_petugas_can_update_handling_fields_but_cannot_reassign(): void
