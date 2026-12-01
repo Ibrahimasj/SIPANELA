@@ -52,7 +52,6 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Beranda />} />
           <Route path="/edukasi" element={<Edukasi />} />
-          <Route path="/edukasi/artikel" element={<Navigate to="/edukasi" replace />} />
           <Route path="/edukasi/artikel/:id" element={<ArtikelDetail />} />
           <Route path="/lapor" element={protect(<Lapor />)} />
           <Route path="/login" element={<Login />} />

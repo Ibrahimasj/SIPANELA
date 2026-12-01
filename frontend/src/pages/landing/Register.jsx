@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Logo from '../../assets/logo_sipanela.svg';
+import LogoPolinela from '../../assets/logo_polinela.svg';
 import Icon from '../../components/common/Icon';
 import { register } from '../../services/authService.js';
 import Toast from '../../components/common/Toast.jsx';
@@ -169,7 +170,7 @@ export default function Register() {
             />
 
             <Link to="/" className="absolute left-6 top-6 z-10 flex items-center gap-2.5 sm:left-16 sm:top-7">
-                <img src={Logo} alt="Logo SIPANELA" className="h-9 w-9" />
+                <img src={LogoPolinela} alt="Logo SIPANELA" className="h-9 w-9" />
                 <span className="text-[11px] font-semibold text-[#17212B] sm:text-xs">Politeknik Negeri Lampung</span>
             </Link>
 

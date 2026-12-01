@@ -54,7 +54,60 @@ export default function Rekapitulasi() {
         });
     }, [activeFilter, allReports]);
 
-    const columns = useMemo(() => RekapitulasiColumns(), []);
+    const handleViewBeritaAcara = (report) => {
+        const formatValue = (value) => value || '-';
+        const formatDateTime = (value) => {
+            if (!value) return '-';
+            const date = new Date(value);
+            if (Number.isNaN(date.getTime())) return value;
+            return new Intl.DateTimeFormat('id-ID', {
+                dateStyle: 'long',
+                timeStyle: 'short',
+                timeZone: 'Asia/Jakarta',
+            }).format(date);
+        };
+        const escapeHtml = (value) => String(value ?? '-').replace(/[&<>"']/g, (character) => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;',
+        })[character]);
+        const fields = [
+            ['ID Tiket', report.idTiket],
+            ['Pelapor', report.pelapor],
+            ['Kategori Kasus', report.kategori],
+            ['Lokasi Kejadian', report.lokasi],
+            ['Waktu Laporan', formatDateTime(report.waktu)],
+            ['Waktu Kejadian', formatDateTime(report.waktu_kejadian)],
+            ['Catatan Penanganan', report.detail],
+            ['Hasil Akhir', report.hasilAkhir],
+        ];
+        const documentWindow = window.open('', '_blank');
+        if (!documentWindow) {
+            setToast({ type: 'error', title: 'Popup diblokir', message: 'Izinkan popup untuk melihat Berita Acara.' });
+            return;
+        }
+
+        documentWindow.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Berita Acara - ${escapeHtml(report.idTiket)}</title><style>
+            body{font-family:Arial,sans-serif;color:#1e293b;margin:48px;line-height:1.6}
+            h1{color:#0B3C65;font-size:22px;text-align:center;margin:0}
+            h2{text-align:center;font-size:14px;margin:4px 0 28px}
+            .rule{border:0;border-top:2px solid #0B3C65;margin:16px 0 28px}
+            table{width:100%;border-collapse:collapse}
+            td{padding:10px 12px;border-bottom:1px solid #dbe3ec;vertical-align:top}
+            td:first-child{font-weight:bold;width:30%;color:#475569}
+            .signature{margin-top:48px;text-align:right}
+            .signature p{margin:0 48px 80px 0}
+            @media print {
+                @page { margin: 0; }
+                body { margin: 0; padding: 24mm; }
+            }
+        </style></head><body><h1>BERITA ACARA PENANGANAN LAPORAN</h1><h2>SIPANELA - POLINELA</h2><hr class="rule"><table>${fields.map(([label, value]) => `<tr><td>${escapeHtml(label)}</td><td>${escapeHtml(formatValue(value))}</td></tr>`).join('')}</table><p class="signature">Lampung, ${escapeHtml(formatDateTime(new Date().toISOString()).split(' pukul ')[0])}<br>Petugas Penanganan<br><br><br>________________________</p><script>window.onload=()=>window.print()</script></body></html>`);
+        documentWindow.document.close();
+    };
+
+    const columns = useMemo(() => RekapitulasiColumns({ onViewBeritaAcara: handleViewBeritaAcara }), []);
 
     const handleApplyFilter = () => {
         if (startDate && endDate && startDate > endDate) {

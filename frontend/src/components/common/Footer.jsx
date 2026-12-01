@@ -7,7 +7,7 @@ export default function Footer() {
 						<span className="font-bold tracking-wider">SIPANELA</span>
 					</div>
 					<p className="text-gray-300">
-						© 2025 Layanan Pelaporan Masyarakat Terenkripsi. Dilindungi Undang-Undang Kerahasiaan Saksi &amp; Pelapor.
+						© 2025 Layanan Pelaporan Terenkripsi. Dilindungi Undang-Undang Kerahasiaan Saksi &amp; Pelapor.
 					</p>
 				</div>
 
