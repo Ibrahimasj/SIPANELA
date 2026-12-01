@@ -5,6 +5,7 @@ import KelolaPenggunaColumns from './KelolaPenggunaColumns';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Icon from '../../../components/common/Icon';
 import Toast from '../../../components/common/Toast.jsx';
+import Modal from '../../../components/common/Modal.jsx';
 import { deleteUser, getUsers } from '../../../services/userService.js';
 
 export default function KelolaPengguna() {
@@ -15,6 +16,8 @@ export default function KelolaPengguna() {
 	const [errorMessage, setErrorMessage] = useState('');
 	const [reloadKey, setReloadKey] = useState(0);
 	const [toast, setToast] = useState(() => location.state?.toast ?? null);
+	const [pendingDelete, setPendingDelete] = useState(null);
+	const [isDeleting, setIsDeleting] = useState(false);
 
 	useEffect(() => {
 		if (!location.state?.toast) return;
@@ -48,13 +51,13 @@ export default function KelolaPengguna() {
 		};
 	}, [reloadKey]);
 
-	const handleDelete = useCallback(async (user) => {
-		if (!window.confirm(`Hapus pengguna "${user.name}"?`)) return;
-
+	const handleDelete = useCallback(async () => {
+		if (!pendingDelete) return;
 		setToast(null);
 		try {
-			await deleteUser(user.id_users);
-			setUsers((current) => current.filter((item) => item.id_users !== user.id_users));
+			setIsDeleting(true);
+			await deleteUser(pendingDelete.id_users);
+			setUsers((current) => current.filter((item) => item.id_users !== pendingDelete.id_users));
 			setToast({
 				type: 'success',
 				title: 'Pengguna dihapus',
@@ -66,10 +69,17 @@ export default function KelolaPengguna() {
 				title: 'Pengguna gagal dihapus',
 				message: error.response?.data?.message || 'Silakan coba kembali.',
 			});
+		} finally {
+			setIsDeleting(false);
+			setPendingDelete(null);
 		}
+	}, [pendingDelete]);
+
+	const requestDelete = useCallback((user) => {
+		setPendingDelete(user);
 	}, []);
 
-	const columns = useMemo(() => KelolaPenggunaColumns(handleDelete), [handleDelete]);
+	const columns = useMemo(() => KelolaPenggunaColumns(requestDelete), [requestDelete]);
 
 	return (
 		<DashboardLayout>
@@ -115,6 +125,17 @@ export default function KelolaPengguna() {
 				title={toast?.title}
 				message={toast?.message}
 				onClose={() => setToast(null)}
+			/>
+			<Modal
+				isOpen={Boolean(pendingDelete)}
+				title="Konfirmasi Hapus Pengguna"
+				message={`Apakah Anda yakin ingin menghapus akun "${pendingDelete?.name}"? Tindakan ini tidak dapat dibatalkan.`}
+				icon="trash"
+				confirmText="Ya, Hapus"
+				cancelText="Tidak, Batalkan"
+				isLoading={isDeleting}
+				onConfirm={handleDelete}
+				onClose={() => setPendingDelete(null)}
 			/>
 		</DashboardLayout>
 	);

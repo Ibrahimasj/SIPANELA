@@ -45,7 +45,7 @@ export default function SurveyKepuasan() {
 			<div className="space-y-6">
 				<div>
 					<h2 className="text-2xl font-bold tracking-tight text-[#0B3C65]">
-						Survei Kepuasan Layanan
+						Survei Kepuasan Pelaporan
 					</h2>
 					<p className="mt-1 text-xs text-[#8292a5]">
 						{user?.role === 'pelapor'

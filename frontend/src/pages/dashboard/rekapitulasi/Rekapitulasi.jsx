@@ -123,7 +123,7 @@ export default function Rekapitulasi() {
                 <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
                     <div className="grid gap-4 md:grid-cols-2">
                         <label className="block">
-                            <span className="mb-2 block text-[11px] font-bold text-[#44556b]">Rentang Tanggal Mulai</span>
+                            <span className="mb-2 block text-[12px] font-bold text-[#44556b]">Rentang Tanggal Mulai</span>
                             <div className="relative">
                                 <Icon name="calendar3" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[12px] text-slate-400" />
                                 <input
@@ -136,7 +136,7 @@ export default function Rekapitulasi() {
                         </label>
 
                         <label className="block">
-                            <span className="mb-2 block text-[11px] font-bold text-[#44556b]">Rentang Tanggal Sampai</span>
+                            <span className="mb-2 block text-[12px] font-bold text-[#44556b]">Rentang Tanggal Sampai</span>
                             <div className="relative">
                                 <Icon name="calendar3" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[12px] text-slate-400" />
                                 <input
@@ -149,7 +149,7 @@ export default function Rekapitulasi() {
                         </label>
                     </div>
 
-                    <div className="mt-5 flex flex-col gap-3 border-t border-slate-100 pt-4 text-[10px] text-[#8292a5] sm:flex-row sm:items-center sm:justify-between">
+                    <div className="mt-5 flex flex-col gap-3 border-t border-slate-100 pt-4 text-[12px] text-[#8292a5] sm:flex-row sm:items-center sm:justify-between">
                         <button
                             type="button"
                             onClick={exportData}

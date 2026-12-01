@@ -5,6 +5,7 @@ import KelolaKategoriColumns from './KelolaKategoriColumns';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Icon from '../../../components/common/Icon';
 import Toast from '../../../components/common/Toast.jsx';
+import Modal from '../../../components/common/Modal.jsx';
 import { deleteCategory, getCategories } from '../../../services/categoryService.js';
 
 export default function KelolaKategori() {
@@ -15,6 +16,8 @@ export default function KelolaKategori() {
 	const [errorMessage, setErrorMessage] = useState('');
 	const [reloadKey, setReloadKey] = useState(0);
 	const [toast, setToast] = useState(() => location.state?.toast ?? null);
+	const [pendingDelete, setPendingDelete] = useState(null);
+	const [isDeleting, setIsDeleting] = useState(false);
 
 	useEffect(() => {
 		if (!location.state?.toast) return;
@@ -48,14 +51,14 @@ export default function KelolaKategori() {
 		};
 	}, [reloadKey]);
 
-	const handleDelete = useCallback(async (category) => {
-		if (!window.confirm(`Hapus kategori "${category.nama_kategori}"?`)) return;
-
+	const handleDelete = useCallback(async () => {
+		if (!pendingDelete) return;
 		setToast(null);
 		try {
-			await deleteCategory(category.id_category);
+			setIsDeleting(true);
+			await deleteCategory(pendingDelete.id_category);
 			setCategories((current) =>
-				current.filter((item) => item.id_category !== category.id_category),
+				current.filter((item) => item.id_category !== pendingDelete.id_category),
 			);
 			setToast({
 				type: 'success',
@@ -68,10 +71,17 @@ export default function KelolaKategori() {
 				title: 'Kategori gagal dihapus',
 				message: error.response?.data?.message || 'Silakan coba kembali.',
 			});
+		} finally {
+			setIsDeleting(false);
+			setPendingDelete(null);
 		}
+	}, [pendingDelete]);
+
+	const requestDelete = useCallback((category) => {
+		setPendingDelete(category);
 	}, []);
 
-	const columns = useMemo(() => KelolaKategoriColumns(handleDelete), [handleDelete]);
+	const columns = useMemo(() => KelolaKategoriColumns(requestDelete), [requestDelete]);
 
 	function retryLoadCategories() {
 		setReloadKey((key) => key + 1);
@@ -117,6 +127,17 @@ export default function KelolaKategori() {
 				title={toast?.title}
 				message={toast?.message}
 				onClose={() => setToast(null)}
+			/>
+			<Modal
+				isOpen={Boolean(pendingDelete)}
+				title="Konfirmasi Hapus Kategori"
+				message={`Apakah Anda yakin ingin menghapus kategori "${pendingDelete?.nama_kategori}"? Tindakan ini tidak dapat dibatalkan.`}
+				icon="trash"
+				confirmText="Ya, Hapus"
+				cancelText="Tidak, Batalkan"
+				isLoading={isDeleting}
+				onConfirm={handleDelete}
+				onClose={() => setPendingDelete(null)}
 			/>
 		</DashboardLayout>
 	);

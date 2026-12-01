@@ -5,6 +5,7 @@ import KelolaArtikelColumns from './KelolaArtikelColumns';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Icon from '../../../components/common/Icon';
 import Toast from '../../../components/common/Toast.jsx';
+import Modal from '../../../components/common/Modal.jsx';
 import {
 	deleteArticle,
 	getArticleFilterCategories,
@@ -21,6 +22,8 @@ export default function KelolaArtikel() {
 	const [errorMessage, setErrorMessage] = useState('');
 	const [reloadKey, setReloadKey] = useState(0);
 	const [toast, setToast] = useState(() => location.state?.toast ?? null);
+	const [pendingDelete, setPendingDelete] = useState(null);
+	const [isDeleting, setIsDeleting] = useState(false);
 
 	useEffect(() => {
 		if (!location.state?.toast) return;
@@ -56,13 +59,13 @@ export default function KelolaArtikel() {
 		};
 	}, [reloadKey]);
 
-	const handleDelete = useCallback(async (article) => {
-		if (!window.confirm(`Hapus artikel "${article.judul}"?`)) return;
-
+	const handleDelete = useCallback(async () => {
+		if (!pendingDelete) return;
 		setToast(null);
 		try {
-			await deleteArticle(article.id);
-			setArticles((current) => current.filter((item) => item.id !== article.id));
+			setIsDeleting(true);
+			await deleteArticle(pendingDelete.id);
+			setArticles((current) => current.filter((item) => item.id !== pendingDelete.id));
 			setToast({
 				type: 'success',
 				title: 'Artikel dihapus',
@@ -74,7 +77,14 @@ export default function KelolaArtikel() {
 				title: 'Artikel gagal dihapus',
 				message: error.response?.data?.message || 'Silakan coba kembali.',
 			});
+		} finally {
+			setIsDeleting(false);
+			setPendingDelete(null);
 		}
+	}, [pendingDelete]);
+
+	const requestDelete = useCallback((article) => {
+		setPendingDelete(article);
 	}, []);
 
 	const filteredData = useMemo(() => {
@@ -87,7 +97,7 @@ export default function KelolaArtikel() {
 		return articles.filter((item) => item.kategori === activeCategory);
 	}, [activeCategory, articles]);
 
-	const columns = useMemo(() => KelolaArtikelColumns(handleDelete), [handleDelete]);
+	const columns = useMemo(() => KelolaArtikelColumns(requestDelete), [requestDelete]);
 
 	function retryLoadArticles() {
 		setReloadKey((key) => key + 1);
@@ -194,6 +204,17 @@ export default function KelolaArtikel() {
 				title={toast?.title}
 				message={toast?.message}
 				onClose={() => setToast(null)}
+			/>
+			<Modal
+				isOpen={Boolean(pendingDelete)}
+				title="Konfirmasi Hapus Artikel"
+				message={`Apakah Anda yakin ingin menghapus artikel "${pendingDelete?.judul}"? Tindakan ini tidak dapat dibatalkan.`}
+				icon="trash"
+				confirmText="Ya, Hapus"
+				cancelText="Tidak, Batalkan"
+				isLoading={isDeleting}
+				onConfirm={handleDelete}
+				onClose={() => setPendingDelete(null)}
 			/>
 		</DashboardLayout>
 	);

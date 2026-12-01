@@ -39,8 +39,8 @@ function formatDateTime(value) {
 function ReadOnlyField({ label, value, icon, trailing }) {
 	return (
 		<div>
-			<p className="mb-1.5 text-[11px] font-semibold text-[#163B5B]">{label}</p>
-			<div className="flex min-h-10 items-center justify-between gap-2 rounded-lg bg-[#EFF5FF] px-3 py-2 text-xs text-slate-700">
+			<p className="mb-3 text-sm font-semibold text-[#163B5B]">{label}</p>
+			<div className="flex min-h-10 items-center justify-between gap-2 rounded-lg bg-[#EFF5FF] px-3 py-2 text-sm text-slate-700">
 				<span className="flex min-w-0 items-center gap-2">
 					{icon && <Icon name={icon} className="shrink-0 text-slate-500" />}
 					<span className="truncate">{value || 'Tidak tersedia'}</span>
@@ -55,19 +55,18 @@ function ReadOnlyField({ label, value, icon, trailing }) {
 	);
 }
 
-function FormSectionTitle({ icon, title, description, trailing }) {
+function FormSectionTitle({ icon, title, description }) {
 	return (
 		<div className="mb-4 flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
-			<div className="flex min-w-0 items-start gap-2">
-				<span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#EFF5FF] text-[#0B3C65]">
+			<div className="flex min-w-0 items-center gap-2">
+				<span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-[#EFF5FF] text-[#0B3C65]">
 					<Icon name={icon} />
 				</span>
 				<div>
 					<h3 className="text-lg font-bold text-[#163B5B]">{title}</h3>
-					{description && <p className="mt-0.5 text-[10px] text-slate-500">{description}</p>}
+					{description && <p className="mt-0.5 text-xs text-slate-500">{description}</p>}
 				</div>
 			</div>
-			{trailing}
 		</div>
 	);
 }
@@ -197,16 +196,11 @@ export default function DetailLaporanMasuk() {
 			</header>
 			<form onSubmit={handleSubmit} className="w-full">
 			<div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(280px,1fr)]">
-				<section className="rounded-xl border-t-2 border-[#0B3C65] bg-white p-4 shadow-sm sm:p-5">
+				<section className="rounded-xl border-t-2 min-w-0 border-[#0B3C65] bg-white p-6 shadow-sm">
 					<FormSectionTitle
 						icon="clipboard2-check"
 						title="Informasi Utama Laporan"
 						description="Detail kronologi dan identitas pelapor terverifikasi"
-						trailing={
-							<span className="shrink-0 rounded-md bg-slate-100 px-2 py-1 text-[10px] text-slate-500">
-								Wajib Diisi *
-							</span>
-						}
 					/>
 
 					<div className="space-y-3">
@@ -215,27 +209,22 @@ export default function DetailLaporanMasuk() {
 							<ReadOnlyField label="Pelapor" value={report.pelapor} />
 							<ReadOnlyField label="Nomor Pelapor" value={report.no_hp} />
 						</div>
-						<div className="rounded-lg bg-[#EFF5FF] px-3 py-2 text-[10px] leading-relaxed text-slate-500">
-							<Icon name="shield-check" className="mr-1.5 text-[#0B698B]" />
+						<div className="rounded-lg bg-[#EFF5FF] px-3 py-2 text-[12px] leading-relaxed flex items-center text-slate-500 mb-5">
+							<Icon name="shield-check" className="mr-1.5 w-5 h-5 text-[#0B698B]" />
 							Kerahasiaan data pelapor dilindungi dan undang-undang perlindungan saksi/pelapor internal POLINELA.
 						</div>
 
 						<div className="grid gap-3 sm:grid-cols-2">
-							<ReadOnlyField label="Kategori Dugaan Kasus" value={report.kategori} trailing="Terkunci" />
+							<ReadOnlyField label="Kategori Dugaan Kasus" value={report.kategori} />
 							<ReadOnlyField label="Waktu Pelaporan Masuk" value={formatDateTime(report.waktu)} icon="clock" />
 						</div>
 
 						<ReadOnlyField label="Lokasi Kejadian (Area Kampus)" value={report.lokasi} icon="geo-alt" />
 
-						<div className="rounded-lg bg-[#EFF5FF] px-3 py-2.5">
-							<p className="mb-1.5 text-[11px] font-semibold text-[#163B5B]">Kronologi dari Pelapor</p>
-							<p className="whitespace-pre-wrap text-xs leading-relaxed text-slate-700">
-								{report.deskripsi_kejadian || 'Tidak tersedia'}
-							</p>
-						</div>
+						<ReadOnlyField label="Detail Kronologi Aduan" value={report.deskripsi_kejadian}/>
 
 						<label className="block">
-							<span className="mb-1.5 block text-[11px] font-semibold text-[#163B5B]">
+							<span className="mb-1.5 block text-sm font-semibold text-[#163B5B]">
 								Catatan Penanganan
 							</span>
 							<textarea
@@ -243,14 +232,14 @@ export default function DetailLaporanMasuk() {
 								onChange={(event) => setDetail(event.target.value)}
 								rows={7}
 								placeholder="Tuliskan catatan penanganan laporan..."
-								className="w-full resize-y rounded-lg border border-slate-200 px-3 py-2.5 text-xs leading-relaxed text-slate-700 outline-none placeholder:text-slate-400 focus:border-sky-400"
+								className="w-full resize-y rounded-lg border border-slate-200 px-3 py-2.5 text-sm leading-relaxed text-slate-700 outline-none placeholder:text-slate-400 focus:border-sky-400"
 							/>
 						</label>
 					</div>
 				</section>
 
-				<div className="space-y-4">
-					<section className="rounded-xl bg-white p-4 shadow-sm sm:p-5">
+				<div className="min-w-0 space-y-4">
+					<section className="rounded-xl bg-white shadow-sm p-6">
 						<FormSectionTitle
 							icon="arrow-right-outline"
 							title="Status Penanganan Laporan"
@@ -258,14 +247,14 @@ export default function DetailLaporanMasuk() {
 						/>
 
 						<fieldset>
-							<legend className="mb-2 text-[11px] font-semibold text-[#163B5B]">
+							<legend className="mb-2 text-sm font-semibold text-[#163B5B]">
 								Ubah Status Tiket
 							</legend>
 							<div className="grid grid-cols-2 gap-2">
 								{reportStatuses.map((reportStatus) => (
 									<label
 										key={reportStatus.value}
-										className={`flex cursor-pointer items-start gap-2 rounded-lg border p-2.5 text-[10px] ${
+										className={`flex cursor-pointer items-center gap-2 rounded-lg border p-2.5 text-sm ${
 											status === reportStatus.value
 												? 'border-sky-200 bg-[#EFF5FF] text-[#163B5B]'
 												: 'border-transparent bg-white text-slate-600'
@@ -281,7 +270,7 @@ export default function DetailLaporanMasuk() {
 										/>
 										<span>
 											<span className="block font-semibold">{reportStatus.label}</span>
-											<span className="mt-0.5 block text-slate-500">
+											<span className="mt-0.5 block text-slate-500 text-[10px]">
 												{statusDescriptions[reportStatus.value]}
 											</span>
 										</span>
@@ -292,13 +281,13 @@ export default function DetailLaporanMasuk() {
 
 						{isSuperAdmin ? (
 							<label className="mt-4 block">
-								<span className="mb-1.5 block text-[11px] font-semibold text-[#163B5B]">
+								<span className="mb-1.5 block text-sm font-semibold text-[#163B5B]">
 									Petugas yang Ditugaskan
 								</span>
 								<select
 									value={petugas}
 									onChange={(event) => setPetugas(event.target.value)}
-									className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs text-slate-700 outline-none focus:border-sky-400"
+									className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none focus:border-sky-400"
 								>
 									<option value="">-- Belum ditugaskan --</option>
 									{assignees.map((assignee) => (
@@ -313,7 +302,7 @@ export default function DetailLaporanMasuk() {
 						)}
 
 						<label className="mt-4 block">
-							<span className="mb-1.5 block text-[11px] font-semibold text-[#163B5B]">
+							<span className="mb-1.5 block text-sm font-semibold text-[#163B5B]">
 								Hasil Akhir (Berita Acara)
 							</span>
 							<textarea
@@ -321,12 +310,12 @@ export default function DetailLaporanMasuk() {
 								onChange={(event) => setHasilAkhir(event.target.value)}
 								rows={4}
 								placeholder="Tuliskan hasil penanganan laporan..."
-								className="w-full resize-y rounded-lg border border-slate-200 px-3 py-2.5 text-xs leading-relaxed text-slate-700 outline-none placeholder:text-slate-400 focus:border-sky-400"
+								className="w-full resize-y rounded-lg border border-slate-200 px-3 py-2.5 text-sm leading-relaxed text-slate-700 outline-none placeholder:text-slate-400 focus:border-sky-400"
 							/>
 						</label>
 					</section>
 
-					<section className="rounded-xl bg-white p-4 shadow-sm sm:p-5">
+					<section className="rounded-xl bg-white shadow-sm p-6">
 						<FormSectionTitle
 							icon="image"
 							title="Lampiran Bukti Foto"
@@ -345,7 +334,7 @@ export default function DetailLaporanMasuk() {
 								))}
 							</div>
 						) : (
-							<p className="text-xs text-slate-500">Tidak ada lampiran bukti untuk laporan ini.</p>
+							<p className="text-sm text-slate-500">Tidak ada lampiran bukti untuk laporan ini.</p>
 						)}
 					</section>
 				</div>
@@ -362,7 +351,7 @@ export default function DetailLaporanMasuk() {
 				<button
 					type="submit"
 					disabled={isSaving}
-					className="flex items-center rounded-lg bg-[#0B3C65] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#082F50] disabled:cursor-not-allowed disabled:opacity-60"
+					className="flex items-center rounded-lg bg-[#0B3C65] px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#082F50] disabled:cursor-not-allowed disabled:opacity-60"
 				>
 					<Icon name="file-check" className="mr-1.5" />
 					{isSaving ? 'Menyimpan...' : 'Simpan Perubahan'}

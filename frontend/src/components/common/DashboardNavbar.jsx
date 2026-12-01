@@ -3,12 +3,15 @@ import { Link, useNavigate } from 'react-router-dom';
 import { getNotifications, markNotificationsAsRead } from '../../services/notificationService.js';
 import Icon from './Icon';
 import Toast from './Toast';
+import Modal from './Modal.jsx';
 import { useAuth } from '../../contexts/authContext.js';
 
 export default function DashboardNavbar() {
     const [isOpen, setIsOpen] = useState(false);
     const [isNotifOpen, setIsNotifOpen] = useState(false);
     const [toast, setToast] = useState(null);
+    const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
+    const [isLoggingOut, setIsLoggingOut] = useState(false);
     const [notifications, setNotifications] = useState([]);
     const [unreadCount, setUnreadCount] = useState(0);
     const dropdownRef = useRef(null);
@@ -65,14 +68,19 @@ export default function DashboardNavbar() {
         setToast(null);
 
         try {
+            setIsLoggingOut(true);
             await logout();
+            setIsLogoutModalOpen(false);
             navigate('/login', { replace: true });
         } catch (error) {
+            setIsLogoutModalOpen(false);
             setToast({
                 type: 'error',
                 title: 'Logout gagal',
                 message: error.response?.data?.message || 'Silakan coba lagi.',
             });
+        } finally {
+            setIsLoggingOut(false);
         }
     }
 
@@ -233,7 +241,7 @@ export default function DashboardNavbar() {
                                 </Link>
 
                                 <button
-                                    onClick={handleLogout}
+                                    onClick={() => setIsLogoutModalOpen(true)}
                                     className="w-full flex items-center justify-between py-3 px-2 text-rose-500 font-semibold text-sm hover:bg-rose-50/50 rounded-lg transition-colors mt-1"
                                 >
                                     <div className="flex items-center space-x-3">
@@ -254,6 +262,15 @@ export default function DashboardNavbar() {
             title={toast?.title}
             message={toast?.message}
             onClose={() => setToast(null)}
+        />
+        <Modal
+            isOpen={isLogoutModalOpen}
+            title="Konfirmasi Keluar Sesi"
+            message="Sesi terenkripsi Anda akan diakhiri dan Anda perlu memasukkan kredensial kembali untuk mengakses sistem SIPANELA."
+            icon="log-out"
+            isLoading={isLoggingOut}
+            onConfirm={handleLogout}
+            onClose={() => setIsLogoutModalOpen(false)}
         />
         </>
     );

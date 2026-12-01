@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import Logo from '../../assets/logo_sipanela.svg';
 import Icon from './Icon';
 import Toast from './Toast';
+import Modal from './Modal.jsx';
 import { useAuth } from '../../contexts/authContext.js';
 
 export default function Navbar({ activePage }) {
@@ -16,6 +17,8 @@ export default function Navbar({ activePage }) {
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const [isMobileProfileOpen, setIsMobileProfileOpen] = useState(false);
     const [toast, setToast] = useState(null);
+    const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
+    const [isLoggingOut, setIsLoggingOut] = useState(false);
     const { user, isLoading, logout } = useAuth();
     const navigate = useNavigate();
     const username = user?.username || user?.name || 'Pengguna';
@@ -27,17 +30,22 @@ export default function Navbar({ activePage }) {
         setToast(null);
 
         try {
+            setIsLoggingOut(true);
             await logout();
+            setIsLogoutModalOpen(false);
             setIsOpen(false);
             setIsMobileMenuOpen(false);
             setIsMobileProfileOpen(false);
             navigate('/login', { replace: true });
         } catch (error) {
+            setIsLogoutModalOpen(false);
             setToast({
                 type: 'error',
                 title: 'Logout gagal',
                 message: error.response?.data?.message || 'Silakan coba lagi.',
             });
+        } finally {
+            setIsLoggingOut(false);
         }
     }
 
@@ -146,7 +154,7 @@ export default function Navbar({ activePage }) {
                                         </Link>
 
                                         <button 
-                                            onClick={handleLogout}
+                                            onClick={() => setIsLogoutModalOpen(true)}
                                             className="w-full flex items-center justify-between py-3 px-2 text-rose-500 font-semibold text-sm hover:bg-rose-50/50 rounded-lg transition-colors mt-1"
                                         >
                                             <div className="flex items-center space-x-3">
@@ -254,7 +262,7 @@ export default function Navbar({ activePage }) {
                                             <span>Lihat Profil</span>
                                         </Link>
                                         <button 
-                                            onClick={handleLogout}
+                                            onClick={() => setIsLogoutModalOpen(true)}
                                             className="flex items-center justify-between w-full px-3 py-2.5 text-sm font-semibold text-rose-500 hover:bg-rose-50 rounded-lg"
                                         >
                                             <span>Keluar / Logout</span>
@@ -282,6 +290,15 @@ export default function Navbar({ activePage }) {
             title={toast?.title}
             message={toast?.message}
             onClose={() => setToast(null)}
+        />
+        <Modal
+            isOpen={isLogoutModalOpen}
+            title="Konfirmasi Keluar Sesi"
+            message="Sesi terenkripsi Anda akan diakhiri dan Anda perlu memasukkan kredensial kembali untuk mengakses sistem SIPANELA."
+            icon="log-out"
+            isLoading={isLoggingOut}
+            onConfirm={handleLogout}
+            onClose={() => setIsLogoutModalOpen(false)}
         />
         </>
     );

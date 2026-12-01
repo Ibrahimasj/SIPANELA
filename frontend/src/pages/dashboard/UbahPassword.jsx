@@ -84,7 +84,7 @@ export default function UbahPassword() {
 
 	function passwordField(field, label, placeholder, autoComplete) {
 		return (
-			<label className="block text-xs font-semibold text-slate-700" htmlFor={field}>
+			<label className="block text-sm font-semibold text-slate-700" htmlFor={field}>
 				{label}
 				<div className="mt-2 flex h-11 items-center rounded-lg border border-slate-200 bg-slate-50 px-3 transition focus-within:border-[#0B3C65] focus-within:ring-2 focus-within:ring-blue-100">
 					<input
@@ -142,7 +142,7 @@ export default function UbahPassword() {
 						<button
 							type="submit"
 							disabled={isSubmitting}
-							className="rounded-lg bg-[#0B3C65] px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#092d4e] focus:outline-none focus:ring-2 focus:ring-[#0B3C65]/30 disabled:cursor-not-allowed disabled:opacity-60"
+							className="rounded-lg bg-[#0B3C65] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#092d4e] focus:outline-none focus:ring-2 focus:ring-[#0B3C65]/30 disabled:cursor-not-allowed disabled:opacity-60"
 						>
 							{isSubmitting ? 'Menyimpan...' : 'Simpan Password'}
 						</button>
