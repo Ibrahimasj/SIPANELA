@@ -56,7 +56,8 @@ import {
 	UsersRound,
 	X,
 	LogOut,
-	SquareCheckBig
+	SquareCheckBig,
+	FilePen
 } from 'lucide-react';
 
 const iconComponents = {
@@ -66,6 +67,7 @@ const iconComponents = {
 	'clipboard-list': ClipboardList,
 	'clock-3': Clock3,
 	'file-text': FileText,
+	'file-pen': FilePen,
 	'graduation-cap': GraduationCap,
 	'heart-pulse': HeartPulse,
 	image: Image,

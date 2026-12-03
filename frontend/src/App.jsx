@@ -27,6 +27,8 @@ import UbahPassword from './pages/dashboard/UbahPassword.jsx';
 import LupaPassword from './pages/landing/login/LupaPassword.jsx';
 import VerifikasiOtp from './pages/landing/login/VerifikasiOtp.jsx';
 import PasswordBaru from './pages/landing/login/PasswordBaru.jsx';
+import SidakLapangan from './pages/dashboard/sidak_lapangan/SidakLapangan.jsx';
+import FormSidakLapangan from './pages/dashboard/sidak_lapangan/FormSidakLapangan.jsx';
 
 const ALL_ROLES = ['superadmin', 'petugas', 'pelapor'];
 const ADMIN_AND_STAFF = ['superadmin', 'petugas'];
@@ -69,6 +71,9 @@ export default function App() {
           <Route path="/dashboard/survey/:ticketId" element={protect(<DetailSurveyKepuasan />, ALL_ROLES)} />
           <Route path="/dashboard/laporan" element={protect(<LaporanMasuk />, ADMIN_AND_STAFF)} />
           <Route path="/dashboard/laporan/:ticketId" element={protect(<DetailLaporanMasuk />, ADMIN_AND_STAFF)} />
+          <Route path="/dashboard/sidak-lapangan" element={protect(<SidakLapangan />, ADMIN_AND_STAFF)} />
+          <Route path="/dashboard/sidak-lapangan/tambah" element={protect(<FormSidakLapangan />, ADMIN_AND_STAFF)} />
+          <Route path="/dashboard/sidak-lapangan/:id/edit" element={protect(<FormSidakLapangan mode="edit" />, ADMIN_AND_STAFF)} />
           <Route path="/dashboard/rekapitulasi" element={protect(<Rekapitulasi />, ADMIN_AND_STAFF)} />
           <Route path="/dashboard/kategori" element={protect(<KelolaKategori />, SUPERADMIN)} />
           <Route path="/dashboard/kategori/tambah" element={protect(<FormKategori />, SUPERADMIN)} />

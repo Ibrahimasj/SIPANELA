@@ -1,0 +1,89 @@
+import { Link } from 'react-router-dom';
+import FotoSidakPreview from './FotoSidakPreview.jsx';
+import Icon from '../../../components/common/Icon';
+
+const severityStyles = {
+	ringan: 'bg-emerald-50 text-emerald-700',
+	sedang: 'bg-amber-50 text-amber-700',
+	berat: 'bg-rose-50 text-rose-700',
+};
+
+function formatDate(value) {
+	return new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium' }).format(new Date(`${value}T00:00:00`));
+}
+
+const columns = (onDelete, deletingId) => [
+	{
+		accessorKey: 'tanggal_sidak',
+		header: 'Tanggal & Waktu',
+		cell: (info) => (
+			<div>
+				<p className="font-semibold text-slate-800">{formatDate(info.getValue())}</p>
+				<p className="mt-1 text-xs text-slate-500">{info.row.original.waktu_sidak}</p>
+			</div>
+		),
+	},
+	{
+		accessorKey: 'lokasi_sidak',
+		header: 'Lokasi Sidak',
+		cell: (info) => <span className="line-clamp-2 max-w-64 text-slate-700">{info.getValue()}</span>,
+	},
+	{
+		accessorKey: 'idTiket',
+		header: 'Sumber',
+		cell: (info) => info.getValue()
+			? <span className="text-sm font-medium text-sky-800">{info.getValue()}</span>
+			: <span className="text-sm text-slate-500">Sidak mandiri</span>,
+	},
+	{
+		accessorKey: 'pihak_ditemui',
+		header: 'Pihak Ditemui',
+		cell: (info) => <span className="text-sm text-slate-700">{info.getValue()}</span>,
+	},
+	{
+		accessorKey: 'tingkat_pelanggaran',
+		header: 'Tingkat',
+		cell: (info) => (
+			<span className={`rounded-full px-3 py-1 text-xs font-semibold capitalize ${severityStyles[info.getValue()]}`}>
+				{info.getValue()}
+			</span>
+		),
+	},
+	{
+		id: 'foto',
+		header: 'Foto',
+		cell: (info) => info.row.original.foto_hasil.length
+			? (
+				<FotoSidakPreview
+					photos={info.row.original.foto_hasil}
+					buttonLabel={`Lihat ${info.row.original.foto_hasil.length} foto`}
+					className="font-medium text-sky-700 hover:underline"
+				/>
+			)
+			: <span className="text-slate-400">Belum ada</span>,
+	},
+	{
+		id: 'actions',
+		header: 'Aksi',
+		cell: (info) => (
+			<div className="flex items-center gap-3">
+				<Link
+					to={`/dashboard/sidak-lapangan/${info.row.original.id_berita_acara}/edit`}
+					className="font-semibold text-[#0B3C65] hover:underline"
+				>
+					<Icon name="pencil" />
+				</Link>
+				<button
+					type="button"
+					disabled={deletingId === info.row.original.id_berita_acara}
+					onClick={() => onDelete(info.row.original)}
+					className="font-semibold text-rose-700 hover:underline disabled:opacity-50"
+				>
+					<Icon name="trash" />
+				</button>
+			</div>
+		),
+	},
+];
+
+export default columns;

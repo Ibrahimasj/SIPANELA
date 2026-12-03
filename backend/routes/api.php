@@ -1,7 +1,8 @@
 <?php
 
-use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ArtikelController;
+use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\BeritaAcaraSidakController;
 use App\Http\Controllers\Api\KategoriArtikelController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\SurveyController;
@@ -31,6 +32,14 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/reports/evidence/{evidence}', [ReportController::class, 'showEvidence'])->whereNumber('evidence');
     Route::get('/reports/{report}', [ReportController::class, 'show'])->whereNumber('report');
     Route::patch('/reports/{report}', [ReportController::class, 'update'])->whereNumber('report');
+    Route::get('/field-inspections', [BeritaAcaraSidakController::class, 'index']);
+    Route::post('/field-inspections', [BeritaAcaraSidakController::class, 'store']);
+    Route::get('/field-inspections/{inspection}/photos/{photo}', [BeritaAcaraSidakController::class, 'showPhoto'])
+        ->whereNumber(['inspection', 'photo'])
+        ->name('field-inspections.photos.show');
+    Route::get('/field-inspections/{inspection}', [BeritaAcaraSidakController::class, 'show'])->whereNumber('inspection');
+    Route::put('/field-inspections/{inspection}', [BeritaAcaraSidakController::class, 'update'])->whereNumber('inspection');
+    Route::delete('/field-inspections/{inspection}', [BeritaAcaraSidakController::class, 'destroy'])->whereNumber('inspection');
     Route::get('/my-reports', [ReportController::class, 'myLatestReport']);
     Route::get('/my-reports/evidence/{evidence}', [ReportController::class, 'showEvidence'])
         ->whereNumber('evidence')

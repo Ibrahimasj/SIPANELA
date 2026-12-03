@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Artikel;
+use App\Models\BeritaAcaraSidak;
 use App\Models\Laporan;
 use App\Models\Survey;
 use App\Models\User;
@@ -115,6 +116,9 @@ class UserManagementController extends Controller
             ->exists();
         $hasArticles = Artikel::query()->where('id_user', $user->id_users)->exists();
         $hasSurveys = Survey::query()->where('id_users', $user->id_users)->exists();
+        $hasFieldInspections = BeritaAcaraSidak::query()
+            ->where('id_pembuat', $user->id_users)
+            ->exists();
         $hasAuditRecords = DB::table('verifikasi_laporan')
             ->where('id_user', $user->id_users)
             ->exists()
@@ -122,7 +126,7 @@ class UserManagementController extends Controller
                 ->where('id_users', $user->id_users)
                 ->exists();
 
-        if ($hasReports || $hasArticles || $hasSurveys || $hasAuditRecords) {
+        if ($hasReports || $hasArticles || $hasSurveys || $hasAuditRecords || $hasFieldInspections) {
             return ApiResponse::error(
                 'Pengguna tidak dapat dihapus karena masih terkait dengan data sistem.',
                 null,
