@@ -60,7 +60,7 @@ const Toast = ({
         <div
             role="alert"
             onClick={handleClose}
-            className={`fixed top-6 right-6 z-50 w-full max-w-70 sm:max-w-115 bg-white rounded-[20px] border border-slate-200/80 shadow-[0_12px_30px_-6px_rgba(15,23,42,0.08)] overflow-hidden cursor-pointer select-none transition-all duration-300 ease-out ${isVisible
+            className={`fixed top-6 right-6 z-51 w-full max-w-70 sm:max-w-115 bg-white rounded-[20px] border border-slate-200/80 shadow-[0_12px_30px_-6px_rgba(15,23,42,0.08)] overflow-hidden cursor-pointer select-none transition-all duration-300 ease-out ${isVisible
                     ? "opacity-100 translate-y-0 scale-100"
                     : "opacity-0 -translate-y-4 scale-95"
                 }`}

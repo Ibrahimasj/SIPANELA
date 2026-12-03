@@ -1,32 +1,45 @@
 import axios from 'axios';
 
+const apiBaseUrl =
+	import.meta.env.VITE_API_URL ||
+	import.meta.env.REACT_APP_API_URL ||
+	'http://localhost:8000/api';
+const apiOrigin = new URL(
+	apiBaseUrl,
+	typeof window === 'undefined' ? 'http://localhost' : window.location.origin,
+).origin;
+
 const api = axios.create({
-	baseURL:
-		import.meta.env.VITE_API_URL ||
-		import.meta.env.REACT_APP_API_URL ||
-		'http://localhost:3000/api',
+	baseURL: apiBaseUrl,
+	withCredentials: true,
+	withXSRFToken: true,
 });
 
-api.interceptors.request.use((config) => {
-	if (typeof window !== 'undefined') {
-		const token =
-			window.localStorage.getItem('token') ||
-			window.localStorage.getItem('accessToken');
-
-		if (token) {
-			config.headers.Authorization = `Bearer ${token}`;
-		}
-	}
-
-	return config;
-});
+export async function getCsrfCookie() {
+	await axios.get(`${apiOrigin}/sanctum/csrf-cookie`, {
+		withCredentials: true,
+		withXSRFToken: true,
+	});
+}
 
 api.interceptors.response.use(
-	(response) => response,
+	(response) => {
+		const payload = response.data;
+		if (
+			payload &&
+			typeof payload === 'object' &&
+			payload.status === 'success' &&
+			Object.prototype.hasOwnProperty.call(payload, 'data')
+		) {
+			response.data = payload.data && typeof payload.data === 'object' && !Array.isArray(payload.data)
+				? { ...payload.data, status: payload.status, message: payload.message }
+				: { status: payload.status, message: payload.message, data: payload.data };
+		}
+
+		return response;
+	},
 	(error) => {
 		if (error.response?.status === 401 && typeof window !== 'undefined') {
-			window.localStorage.removeItem('token');
-			window.localStorage.removeItem('accessToken');
 			window.dispatchEvent(new CustomEvent('auth:unauthorized'));
 		}
 

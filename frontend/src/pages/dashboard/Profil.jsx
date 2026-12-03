@@ -1,7 +1,20 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import DashboardLayout from '../../components/common/DashboardLayout';
 import Icon from '../../components/common/Icon';
-import { getProfile, INITIAL_PROFILE } from '../../services/userService.js';
+import Toast from '../../components/common/Toast.jsx';
+import { useAuth } from '../../contexts/authContext.js';
+
+function profileFromUser(user) {
+	return {
+		nama: user?.name ?? '',
+		username: user?.username ?? '',
+		jabatan: user?.jabatan ?? '',
+		email: user?.email ?? '',
+		whatsapp: user?.no_hp ?? '',
+		kontakDarurat: '',
+		deskripsi: '',
+	};
+}
 
 function Toggle({ label, description, checked, onChange }) {
 	return (
@@ -25,33 +38,40 @@ function Toggle({ label, description, checked, onChange }) {
 }
 
 export default function Profil() {
-	const [profile, setProfile] = useState(INITIAL_PROFILE);
+	const { user } = useAuth();
+	const [profile, setProfile] = useState(() => profileFromUser(user));
 	const [smsEnabled, setSmsEnabled] = useState(false);
 	const [twoFactorEnabled, setTwoFactorEnabled] = useState(false);
-	const [message, setMessage] = useState('');
-
-	useEffect(() => {
-		getProfile()
-			.then(setProfile)
-			.catch((error) => console.error('Gagal memuat profil.', error));
-	}, []);
+	const [toast, setToast] = useState(null);
+	const displayName = profile.nama || profile.username || 'Pengguna';
+	const initials = displayName
+		.trim()
+		.split(/\s+/)
+		.filter(Boolean)
+		.slice(0, 2)
+		.map((part) => part[0])
+		.join('')
+		.toUpperCase();
+	const roleLabels = {
+		superadmin: 'Superadmin',
+		petugas: 'Petugas',
+		pelapor: 'Pelapor',
+	};
+	const roleLabel = roleLabels[user?.role] || user?.role || 'Tidak diketahui';
 
 	function updateField(event) {
 		const { name, value } = event.target;
 		setProfile((current) => ({ ...current, [name]: value }));
-		setMessage('');
-	}
-
-	function cancelChanges() {
-		setProfile(INITIAL_PROFILE);
-		setSmsEnabled(false);
-		setTwoFactorEnabled(false);
-		setMessage('');
+		setToast(null);
 	}
 
 	function saveChanges(event) {
 		event.preventDefault();
-		setMessage('Profil diperbarui pada sesi ini. Integrasi penyimpanan permanen belum tersedia.');
+		setToast({
+			type: 'success',
+			title: 'Profil diperbarui',
+			message: 'Perubahan profil tersimpan pada sesi ini.',
+		});
 	}
 
 	function inputField(label, name, type = 'text') {
@@ -63,6 +83,7 @@ export default function Profil() {
 					name={name}
 					value={profile[name]}
 					onChange={updateField}
+					disabled
 					className="mt-1 block w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700 outline-none transition focus:border-[#0B3C65] focus:ring-2 focus:ring-blue-100"
 				/>
 			</label>
@@ -79,21 +100,20 @@ export default function Profil() {
 
 				<section className="flex items-center gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:px-5">
 					<div className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-sky-700 to-[#0B3C65] text-lg font-bold text-white shadow-sm">
-						AD
-						<span className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full border-2 border-white bg-emerald-500 text-white">
-							<Icon name="check" className="text-[9px]" />
-						</span>
+						{initials}
 					</div>
 					<div className="min-w-0">
 						<div className="flex flex-wrap items-center gap-2">
-							<h3 className="text-base font-bold text-slate-800">Admin</h3>
-							<span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
-								<Icon name="verified-badge" /> Petugas
+							<h3 className="text-base font-bold text-slate-800">{displayName}</h3>
+							<span className="inline-flex items-center rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700">
+								{roleLabel}
 							</span>
 						</div>
-						<p className="mt-0.5 text-xs font-medium text-slate-600">Satgas Anti Narkoba Polinela</p>
+						<p className="mt-0.5 text-xs font-medium text-slate-600">
+							{profile.jabatan || 'Jabatan belum diisi'}
+						</p>
 						<p className="mt-1 inline-block rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500">
-							NIP. 19880412 201503 1 002
+							{profile.jabatan == "dosen" ? "NIP" : "NPM"}: {profile.username || 'Tidak tersedia'}
 						</p>
 					</div>
 				</section>
@@ -106,41 +126,13 @@ export default function Profil() {
 						</div>
 
 						<div className="mt-4 grid gap-4 sm:grid-cols-2">
-							{inputField('Nama Lengkap & Gelar', 'nama')}
-							{inputField('Nomor Induk Pegawai (NIP) / NIDN', 'nip')}
-							<label className="block min-w-0 text-[11px] font-medium text-slate-500">
-								Unit Kerja / Bagian
-								<select
-									name="unit"
-									value={profile.unit}
-									onChange={updateField}
-									className="mt-1 block w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700 outline-none transition focus:border-[#0B3C65] focus:ring-2 focus:ring-blue-100"
-								>
-									<option>Satgas Anti Narkoba - POLINELA</option>
-									<option>Politeknik Negeri Lampung</option>
-								</select>
-							</label>
+							{inputField('Nama Lengkap', 'nama')}
+							{inputField('Username / NPM', 'username')}
+							{inputField('Jabatan', 'jabatan')}
 							{inputField('Alamat Email', 'email', 'email')}
 							{inputField('Nomor WhatsApp', 'whatsapp', 'tel')}
-							{inputField('Kontak Darurat', 'kontakDarurat')}
 						</div>
 
-						<label className="mt-4 block text-[11px] font-medium text-slate-500">
-							Tanggung Jawab
-							<textarea
-								name="deskripsi"
-								rows="3"
-								value={profile.deskripsi}
-								onChange={updateField}
-								className="mt-1 block w-full resize-y rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs leading-4 text-slate-700 outline-none transition focus:border-[#0B3C65] focus:ring-2 focus:ring-blue-100"
-							/>
-						</label>
-
-						{message && (
-							<p role="status" className="mt-4 rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
-								{message}
-							</p>
-						)}
 					</form>
 
 					<aside className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -150,20 +142,19 @@ export default function Profil() {
 						<div className="py-3">
 							<p className="mb-1.5 text-[10px] font-semibold text-slate-600">Peran Akses Sistem SIPANELA</p>
 							<div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2">
-								<span className="text-[10px] font-semibold text-[#0B3C65]">Administrator</span>
-								<span className="rounded bg-blue-100 px-1.5 py-0.5 text-[9px] font-semibold text-blue-800">Tingkat 1</span>
+								<span className="text-[10px] font-semibold text-[#0B3C65]">{roleLabel}</span>
 							</div>
 						</div>
 
 						<div className="border-t border-slate-100 py-3">
-							<p className="mb-1.5 text-[10px] font-semibold text-slate-600">Tingkat Izin Enkripsi &amp; Audit</p>
+							<p className="mb-1.5 text-[10px] font-semibold text-slate-600">Hak Akses Akun</p>
 							<div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5">
 								<p className="flex items-center gap-1 text-[10px] font-semibold leading-4 text-emerald-700">
 									<Icon name="shield-check" className="shrink-0" />
-									Otoritas Dekripsi Berkas Laporan Terverifikasi
+									Akses mengikuti peran {roleLabel}
 								</p>
 								<p className="mt-1 text-[9px] leading-4 text-slate-500">
-									Dapat membuka dokumen lampiran SHA-256 dan Berita Acara.
+									Menu dan data yang tersedia disesuaikan dengan hak akses akun Anda.
 								</p>
 							</div>
 						</div>
@@ -183,6 +174,13 @@ export default function Profil() {
 					</aside>
 				</div>
 			</div>
+			<Toast
+				isOpen={Boolean(toast)}
+				type={toast?.type}
+				title={toast?.title}
+				message={toast?.message}
+				onClose={() => setToast(null)}
+			/>
 		</DashboardLayout>
 	);
 }

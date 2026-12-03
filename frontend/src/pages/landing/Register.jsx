@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import Logo from '../../assets/logo_sipanela.svg';
+import LogoPolinela from '../../assets/logo_polinela.svg';
 import Icon from '../../components/common/Icon';
 import { register } from '../../services/authService.js';
 import Toast from '../../components/common/Toast.jsx';
@@ -22,6 +23,7 @@ export default function Register() {
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const navigate = useNavigate();
     const [validationErrors, setValidationErrors] = useState({});
     const [toast, setToast] = useState({
         isOpen: false,
@@ -105,26 +107,50 @@ export default function Register() {
 
         try {
             const response = await register({
-                namaLengkap: values.namaLengkap,
-                identityNumber: values.identityNumber,
+                name: values.namaLengkap,
+                username: values.identityNumber,
                 email: values.email,
-                phone: values.phone,
-                password: values.password,
+                no_hp: values.phone,
+                password: values.password
             });
 
-            // message toast ambil dari response
-            setToast({
-                isOpen: true,
-                type: "success",
-                title: "Registrasi Berhasil!",
-                message: "Anda berhasil regis. Silakan login.",
-            });
+            if(response.status == "success"){
+                setToast({
+                    isOpen: true,
+                    type: "success",
+                    title: "Registrasi Berhasil!",
+                    message: response?.message,
+                });
+
+                form.reset();
+                setPassword("");
+
+                setTimeout(() => {
+                    navigate('/login');
+                }, 3300);
+            }
         } catch (error) {
+            const resData = error.response?.data;
+            const errorsObj = resData?.data?.errors;
+
+            let errorMessage = resData?.message || "Terjadi kesalahan pada server.";
+
+            // Cek jika ada objek errors (misal: { email: [...], password: [...] })
+            if (errorsObj && typeof errorsObj === "object") {
+                // Mengubah { email: ["Err 1"], password: ["Err 2"] } menjadi ["Err 1", "Err 2"]
+                const allErrors = Object.values(errorsObj).flat();
+                
+                if (allErrors.length > 0) {
+                    // Gabungkan semua pesan error dipisahkan dengan baris baru (\n) atau koma (, )
+                    errorMessage = allErrors.join(", "); 
+                }
+            }
+
             setToast({
                 isOpen: true,
                 type: "error",
                 title: "Registrasi Gagal!",
-                message: "Ada masalah saat regis. Silakan coba lagi.",
+                message: errorMessage,
             });
         } finally {
             setIsSubmitting(false);
@@ -144,7 +170,7 @@ export default function Register() {
             />
 
             <Link to="/" className="absolute left-6 top-6 z-10 flex items-center gap-2.5 sm:left-16 sm:top-7">
-                <img src={Logo} alt="Logo SIPANELA" className="h-9 w-9" />
+                <img src={LogoPolinela} alt="Logo SIPANELA" className="h-9 w-9" />
                 <span className="text-[11px] font-semibold text-[#17212B] sm:text-xs">Politeknik Negeri Lampung</span>
             </Link>
 
@@ -174,7 +200,7 @@ export default function Register() {
                         <Icon name="id-card" className="h-4 w-4 shrink-0 text-[#858585]" />
                     </RegisterField>
 
-                    <RegisterField id="identityNumber" label="Nomor Pokok Mahasiswa (NPM)" error={validationErrors.identityNumber}>
+                    <RegisterField id="identityNumber" label="NPM / NIP / NIK" error={validationErrors.identityNumber}>
                         <input
                             id="identityNumber"
                             name="identityNumber"
@@ -197,7 +223,7 @@ export default function Register() {
                             type="email"
                             autoComplete="email"
                             required
-                            placeholder="nama@polinela.ac.id"
+                            placeholder="nama@gmail.com"
                             aria-invalid={Boolean(validationErrors.email)}
                             aria-describedby={validationErrors.email ? 'email-error' : undefined}
                             onChange={handleFieldChange}

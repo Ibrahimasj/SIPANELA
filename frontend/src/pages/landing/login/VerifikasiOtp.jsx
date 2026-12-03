@@ -2,17 +2,21 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Logo from '../../../assets/logo_sipanela.svg';
 import Icon from '../../../components/common/Icon.jsx';
+import Toast from '../../../components/common/Toast.jsx';
+import { requestPasswordReset, verifyPasswordResetOtp } from '../../../services/authService.js';
 
 export default function VerifikasiOtp() {
     const OTP_LENGTH = 6;
+    const location = useLocation();
+    const navigate = useNavigate();
     const [otp, setOtp] = useState(Array(OTP_LENGTH).fill(''));
     const [secondsLeft, setSecondsLeft] = useState(59);
     const [error, setError] = useState('');
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [toast, setToast] = useState(() => location.state?.toast ?? null);
     const inputRefs = useRef([]);
-    const location = useLocation();
-    const navigate = useNavigate();
 
-    const email = location.state?.email || 'z***@polinela.ac.id';
+    const email = location.state?.email || '';
     const maskedEmail = email.includes('@')
         ? `${email.charAt(0)}***@${email.split('@')[1]}`
         : email;
@@ -29,7 +33,8 @@ export default function VerifikasiOtp() {
 
     useEffect(() => {
         inputRefs.current[0]?.focus();
-    }, []);
+        if (!email) navigate('/lupa-password', { replace: true });
+    }, [email, navigate]);
 
     function updateOtp(index, value) {
         const digit = value.replace(/\D/g, '').slice(-1);
@@ -78,7 +83,7 @@ export default function VerifikasiOtp() {
         inputRefs.current[Math.min(digits.length, OTP_LENGTH) - 1]?.focus();
     }
 
-    function handleSubmit(event) {
+    async function handleSubmit(event) {
         event.preventDefault();
 
         if (otp.some((digit) => !digit)) {
@@ -87,20 +92,53 @@ export default function VerifikasiOtp() {
         }
 
         setError('');
-        navigate('/password-baru');
+        setIsSubmitting(true);
+
+        try {
+            const response = await verifyPasswordResetOtp(email, otp.join(''));
+            navigate('/password-baru', {
+                state: {
+                    email,
+                    resetToken: response.reset_token,
+                },
+            });
+        } catch (requestError) {
+            setToast({
+                type: 'error',
+                title: 'Verifikasi OTP Gagal',
+                message: requestError.response?.data?.message || 'Kode OTP tidak valid atau sudah kedaluwarsa.',
+            });
+        } finally {
+            setIsSubmitting(false);
+        }
     }
 
-    function resendOtp() {
-        setOtp(Array(OTP_LENGTH).fill(''));
-        setSecondsLeft(59);
-        setError('');
-        inputRefs.current[0]?.focus();
+    async function resendOtp() {
+        try {
+            await requestPasswordReset(email);
+            setOtp(Array(OTP_LENGTH).fill(''));
+            setSecondsLeft(59);
+            setError('');
+            setToast({
+                type: 'success',
+                title: 'Kode Verifikasi Dikirim',
+                message: 'Kode OTP baru berhasil dikirim ke email Anda.',
+            });
+            inputRefs.current[0]?.focus();
+        } catch (requestError) {
+            setToast({
+                type: 'error',
+                title: 'Gagal Mengirim Ulang',
+                message: requestError.response?.data?.message || 'Kode OTP gagal dikirim ulang.',
+            });
+        }
     }
 
     const minutes = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
     const seconds = String(secondsLeft % 60).padStart(2, '0');
 
     return (
+        <>
         <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#F8FAFB] px-6 py-24 font-['Poppins'] text-[#111827]">
             <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_100%_0%,rgba(56,137,190,0.58),transparent_24%),radial-gradient(ellipse_at_0%_100%,rgba(226,194,126,0.72),transparent_28%),linear-gradient(135deg,#eef2f3_0%,#fafafa_55%,#ffffff_100%)]" />
             <div className="absolute inset-0 bg-white/40 backdrop-blur-[1px]" />
@@ -173,12 +211,21 @@ export default function VerifikasiOtp() {
 
                     <button
                         type="submit"
-                        className="mt-8 h-12.25 w-full rounded-full bg-[#0B3C65] text-sm font-bold text-white transition-colors hover:bg-[#0D416A]"
+                        disabled={isSubmitting}
+                        className="mt-8 h-12.25 w-full rounded-full bg-[#0B3C65] text-sm font-bold text-white transition-colors hover:bg-[#0D416A] disabled:cursor-not-allowed disabled:opacity-70"
                     >
-                        Verifikasi
+                        {isSubmitting ? 'Memverifikasi...' : 'Verifikasi'}
                     </button>
                 </form>
             </section>
         </main>
+        <Toast
+            isOpen={Boolean(toast)}
+            type={toast?.type}
+            title={toast?.title}
+            message={toast?.message}
+            onClose={() => setToast(null)}
+        />
+        </>
     );
 }

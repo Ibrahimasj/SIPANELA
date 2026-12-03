@@ -33,13 +33,13 @@ export default function Lapor() {
     const selectFile = (file) => {
         if (!file) return;
 
-        const allowedTypes = ['image/jpeg', 'image/png', 'video/mp4'];
+        const allowedTypes = ['image/jpeg', 'image/png'];
         if (!allowedTypes.includes(file.type)) {
-            setFileError('Format file harus JPG, PNG, atau MP4.');
+            setFileError('Format file harus JPG, PNG, atau JPEG.');
             return;
         }
-        if (file.size > 25 * 1024 * 1024) {
-            setFileError('Ukuran file maksimal 25 MB.');
+        if (file.size > 10 * 1024 * 1024) {
+            setFileError('Ukuran file maksimal 10 MB.');
             return;
         }
 
@@ -71,7 +71,7 @@ export default function Lapor() {
             setIsSubmitting(true);
 
             try {
-                await createReport({
+                const response = await createReport({
                     category,
                     description,
                     dateTime,
@@ -79,7 +79,7 @@ export default function Lapor() {
                     specificLocation,
                     attachment: selectedFile,
                 });
-                setSubmittedAt(new Date());
+                setSubmittedAt(new Date(response.report.tanggal_laporan));
                 setStep(4);
             } catch (error) {
                 setToast({
@@ -104,7 +104,7 @@ export default function Lapor() {
                 message={toast.message}
                 onClose={() => setToast((currentToast) => ({ ...currentToast, isOpen: false }))}
             />
-            <Navbar activePage="Pelaporan" reporter />
+            <Navbar activePage="Pelaporan" />
 
             <main className="w-full flex-1 px-6 pb-12 pt-8">
                 <div className="mx-auto max-w-6xl">

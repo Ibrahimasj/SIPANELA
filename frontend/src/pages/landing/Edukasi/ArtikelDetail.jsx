@@ -1,18 +1,55 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
+import DOMPurify from 'dompurify';
 import Footer from '../../../components/common/Footer.jsx';
 import Navbar from '../../../components/common/Navbar.jsx';
 import Icon from '../../../components/common/Icon.jsx';
-import { getPreventionPillars, PREVENTION_PILLARS } from '../../../services/berandaService.js';
+import { getEducationArticle } from '../../../services/berandaService.js';
+
+function formatArticleDate(date) {
+    if (!date) return '';
+    const timestamp = Date.parse(date);
+    if (!Number.isFinite(timestamp)) return '';
+
+    return new Intl.DateTimeFormat('id-ID', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+    }).format(timestamp);
+}
 
 export default function ArtikelDetail() {
-    const [preventionPillars, setPreventionPillars] = useState(PREVENTION_PILLARS);
+    const { id } = useParams();
+    const [article, setArticle] = useState(null);
+    const [isLoading, setIsLoading] = useState(true);
+    const [loadError, setLoadError] = useState('');
 
     useEffect(() => {
-        getPreventionPillars()
-            .then(setPreventionPillars)
-            .catch((error) => console.error('Gagal memuat pilar pencegahan.', error));
-    }, []);
+        let isActive = true;
+        setIsLoading(true);
+        setLoadError('');
+        setArticle(null);
+
+        getEducationArticle(id)
+            .then((item) => {
+                if (isActive) setArticle(item);
+            })
+            .catch((error) => {
+                if (!isActive) return;
+                setLoadError(
+                    error.response?.status === 404
+                        ? 'Artikel tidak ditemukan atau belum dipublikasikan.'
+                        : error.response?.data?.message || 'Gagal memuat detail artikel.',
+                );
+            })
+            .finally(() => {
+                if (isActive) setIsLoading(false);
+            });
+
+        return () => {
+            isActive = false;
+        };
+    }, [id]);
 
     return (
         <div className="flex min-h-screen flex-col bg-[#F1F6FA] text-[#102B49]">
@@ -28,56 +65,53 @@ export default function ArtikelDetail() {
                         Kembali ke Beranda Edukasi
                     </Link>
 
-                    <header className="mt-7">
-                        <h1 className="text-2xl font-bold leading-[1.15] tracking-tight text-[#111827] sm:text-[30px]">
-                            Strategi Komprehensif Pencegahan Penyalahgunaan Narkoba di Lingkungan Kampus
-                        </h1>
-
-                        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-[11px] text-[#718096]">
-                            <span className="inline-flex items-center gap-1.5 font-medium text-[#26384B]">
-                                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#0B3C65] text-[9px] font-semibold text-white">
-                                    TS
-                                </span>
-                                Tim Satgas
-                            </span>
-                            <span aria-hidden="true" className="text-[#A7B3C0]">•</span>
-                            <span className="font-medium text-[#0878B8]">Edukasi Terpadu</span>
-                            <span aria-hidden="true" className="text-[#A7B3C0]">•</span>
-                            <span>24 Juli 2025</span>
-                            <span aria-hidden="true" className="text-[#A7B3C0]">•</span>
-                            <span>6 Menit yang lalu</span>
-                        </div>
-                    </header>
-
-                    <img
-                        src="https://images.unsplash.com/photo-1449824913935-59a10b8d2000?auto=format&fit=crop&w=1200&q=85"
-                        alt="Kawasan perkotaan sebagai ilustrasi lingkungan kampus"
-                        className="mt-4 aspect-16/10 w-full rounded-lg object-cover shadow-sm"
-                    />
-
-                    <div className="mt-5 space-y-3 text-[13px] leading-[1.75] text-[#42566C]">
-                        <p>
-                            <strong className="font-semibold text-[#26384B]">Bandar Lampung, Kampus Terpadu</strong>
-                            {' '}– Politeknik Negeri Lampung terus mempertegas komitmennya dalam menciptakan ekosistem kampus Bersih Narkoba. Melalui sinergi terpadu antara Satuan Tugas Pencegahan dan Pemberantasan Penyalahgunaan dan Peredaran Gelap Narkotika (P4GN), tenaga medis, dan konselor sebaya mahasiswa, implementasi strategi kuratif dan preventif kini dijalankan secara menyeluruh dan berkelanjutan.
+                    {isLoading ? (
+                        <p role="status" className="mt-7 rounded-xl bg-white p-5 text-sm text-slate-600">
+                            Memuat artikel...
                         </p>
-                        <p>
-                            Tantangan era digital dan dinamika pergaulan modern menuntut pembaharuan pendekatan edukasi. Pola lama yang bersifat doktriner kini ditransformasikan menjadi literasi kesehatan berbasis bukti (evidence-based health awareness), perlindungan mental emosional yang ramah generasi muda, serta keterbukaan akses bantuan tanpa stigmatisasi moral.
+                    ) : loadError ? (
+                        <p role="alert" className="mt-7 rounded-xl border border-rose-100 bg-white p-5 text-sm text-rose-700">
+                            {loadError}
                         </p>
-                    </div>
+                    ) : article ? (
+                        <>
+                            <header className="mt-7">
+                                <h1 className="mt-2 text-2xl font-bold leading-[1.15] tracking-tight text-[#111827] sm:text-[30px]">
+                                    {article.title}
+                                </h1>
 
-                    <section className="mt-6">
-                        <h2 className="text-base font-bold leading-snug text-[#182334]">
-                            Pilar Utama Ketahanan Narkoba di Ruang Akademik
-                        </h2>
-                        <ol className="mt-3 space-y-2.5">
-                            {preventionPillars.map((pillar) => (
-                                <li key={pillar.title} className="relative pl-4 text-[12px] leading-[1.7] text-[#42566C] before:absolute before:left-0 before:top-[0.55em] before:h-1.5 before:w-1.5 before:rounded-full before:bg-[#10A6D3]">
-                                    <strong className="font-semibold text-[#26384B]">{pillar.title}:</strong>{' '}
-                                    {pillar.description}
-                                </li>
-                            ))}
-                        </ol>
-                    </section>
+                                <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-[11px] text-[#718096]">
+                                    <span className="inline-flex items-center gap-1.5 font-medium text-[#26384B]">
+                                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#0B3C65] text-[9px] font-semibold text-white">
+                                            {article.publisher?.slice(0, 1).toUpperCase() || 'S'}
+                                        </span>
+                                        {article.publisher || 'SIPANELA'}
+                                    </span>
+                                    <span aria-hidden="true" className="text-[#A7B3C0]">•</span>
+                                    <span className="text-xs font-semibold tracking-wide text-[#0878B8]">
+                                        {article.category}
+                                    </span>
+                                    <span aria-hidden="true" className="text-[#A7B3C0]">•</span>
+                                    <span>{formatArticleDate(article.date)}</span>
+                                    <span aria-hidden="true" className="text-[#A7B3C0]">•</span>
+                                    <span>{article.readTime}</span>
+                                </div>
+                            </header>
+
+                            <img
+                                src={article.image}
+                                alt={article.imageAlt}
+                                crossOrigin="use-credentials"
+                                className="mt-4 aspect-16/10 w-full rounded-lg object-cover shadow-sm"
+                            />
+
+                            <div
+                                className="mt-5 whitespace-pre-line text-[13px] leading-[1.75] text-[#42566C] [&_h1]:mb-3 [&_h1]:mt-5 [&_h1]:text-3xl [&_h1]:font-bold [&_h2]:mb-3 [&_h2]:mt-4 [&_h2]:text-2xl [&_h2]:font-semibold [&_p]:mb-3 [&_strong]:font-bold [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_blockquote]:my-3 [&_blockquote]:border-l-4 [&_blockquote]:border-slate-300 [&_blockquote]:pl-3 [&_code]:rounded [&_code]:bg-slate-100 [&_code]:px-1 [&_pre]:overflow-x-auto [&_pre]:rounded [&_pre]:bg-slate-900 [&_pre]:p-3 [&_pre]:text-white [&_a]:text-sky-700 [&_a]:underline [&_hr]:my-4 [&_hr]:border-slate-300"
+                                dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(article.description) }}
+                            >
+                            </div>
+                        </>
+                    ) : null}
                 </article>
             </main>
 

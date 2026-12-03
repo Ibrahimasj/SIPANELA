@@ -2,60 +2,117 @@ import { useEffect, useMemo, useState } from 'react';
 import DashboardLayout from '../../../components/common/DashboardLayout';
 import DataTable from '../../../components/common/DataTable';
 import RekapitulasiColumns from './RekapitulasiColumns';
+import Toast from '../../../components/common/Toast.jsx';
 import Icon from '../../../components/common/Icon';
-import { getReportArchives, REPORT_ARCHIVES } from '../../../services/reportService.js';
+import { getIncomingReports } from '../../../services/reportService.js';
+import { openBeritaAcara, exportRekapitulasi} from './rekapitulasiExport.js';
+
+function formatExportDate(value) {
+    if (!value) return '-';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return value;
+
+    return new Intl.DateTimeFormat('id-ID', {
+        dateStyle: 'short',
+        timeStyle: 'short',
+        timeZone: 'Asia/Jakarta',
+    }).format(date);
+}
+
+function formatSignaturePlaceDate() {
+    return new Intl.DateTimeFormat('id-ID', {
+        dateStyle: 'long',
+        timeZone: 'Asia/Jakarta',
+    }).format(new Date());
+}
 
 export default function Rekapitulasi() {
-    const [allReports, setAllReports] = useState(REPORT_ARCHIVES);
-    const [year, setYear] = useState('Tahun 2026');
-    const [month, setMonth] = useState('Oktober');
-    const [range, setRange] = useState('12 Okt 2026 - 24 Okt 2024');
-    
-    // Inisialisasi awal menggunakan filter aktif agar langsung menyaring data
-    const [activeFilters, setActiveFilters] = useState({ year: 'Tahun 2026', month: 'Oktober' });
-    const [applied, setApplied] = useState(false);
+    const [allReports, setAllReports] = useState([]);
+    const [startDate, setStartDate] = useState('');
+    const [endDate, setEndDate] = useState('');
+    const [activeFilter, setActiveFilter] = useState({ startDate: '', endDate: '' });
+    const [isLoading, setIsLoading] = useState(true);
+    const [errorMessage, setErrorMessage] = useState('');
+    const [reloadKey, setReloadKey] = useState(0);
+    const [toast, setToast] = useState(null);
 
     useEffect(() => {
-        getReportArchives()
-            .then(setAllReports)
-            .catch((error) => console.error('Gagal memuat arsip laporan.', error));
-    }, []);
+        let isActive = true;
 
-    // Memfilter data berdasarkan state aktif yang dikunci saat tombol "Terapkan Filter" diklik
+        setErrorMessage('');
+        getIncomingReports()
+            .then((reports) => {
+                if (isActive) setAllReports(reports);
+            })
+            .catch((error) => {
+                if (isActive) {
+                    setErrorMessage(error.response?.data?.message || 'Gagal memuat semua data laporan.');
+                }
+            })
+            .finally(() => {
+                if (isActive) setIsLoading(false);
+            });
+
+        return () => {
+            isActive = false;
+        };
+    }, [reloadKey]);
+
     const filteredReports = useMemo(() => {
-        return allReports.filter((item) => {
-            const matchYear = activeFilters.year ? item.year === activeFilters.year : true;
-            const matchMonth = activeFilters.month ? item.month === activeFilters.month : true;
-            return matchYear && matchMonth;
-        });
-    }, [activeFilters, allReports]);
+        if (!activeFilter.startDate && !activeFilter.endDate) return allReports;
 
-	const columns = useMemo(() => RekapitulasiColumns(), []);
+        const start = activeFilter.startDate ? new Date(`${activeFilter.startDate}T00:00:00`) : null;
+        const end = activeFilter.endDate ? new Date(`${activeFilter.endDate}T23:59:59`) : null;
+
+        return allReports.filter((report) => {
+            if (!report.waktu) return false;
+            const reportDate = new Date(report.waktu);
+            if (Number.isNaN(reportDate.getTime())) return false;
+            if (start && reportDate < start) return false;
+            if (end && reportDate > end) return false;
+            return true;
+        });
+    }, [activeFilter, allReports]);
+
+    const columns = useMemo(() => RekapitulasiColumns({ onViewBeritaAcara: openBeritaAcara }), []);
 
     const handleApplyFilter = () => {
-        setActiveFilters({ year, month });
-        setApplied(true);
+        if (startDate && endDate && startDate > endDate) {
+            setToast({
+                type: 'error',
+                title: 'Rentang tidak valid',
+                message: 'Tanggal mulai tidak boleh lebih besar dari tanggal sampai.',
+            });
+            return;
+        }
+
+        setActiveFilter({ startDate, endDate });
+        setToast({
+            type: 'success',
+            title: 'Filter diterapkan',
+            message: `Menampilkan laporan pada rentang yang dipilih.`,
+        });
     };
 
-    const resetFilters = () => { 
-        setYear('Tahun 2026'); 
-        setMonth('Oktober'); 
-        setRange('12 Okt 2026 - 24 Okt 2024'); 
-        setActiveFilters({ year: 'Tahun 2026', month: 'Oktober' });
-        setApplied(false); 
+    const resetFilters = () => {
+        setStartDate('');
+        setEndDate('');
+        setActiveFilter({ startDate: '', endDate: '' });
+        setToast(null);
     };
 
-    const field = (label, value, setter, options) => (
-        <label className="block flex-1">
-            <span className="mb-2 block text-[11px] font-bold text-[#44556b]">{label}</span>
-            <div className="relative">
-                <select value={value} onChange={(event) => setter(event.target.value)} className="w-full appearance-none rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs text-[#53647a] outline-none focus:border-[#0B3C65]">
-                    {options.map((option) => <option key={option}>{option}</option>)}
-                </select>
-                <Icon name="chevron-down" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-slate-400" />
-            </div>
-        </label>
-    );
+    const exportData = () => {
+        if (filteredReports.length === 0) {
+            setToast({
+                type: 'error',
+                title: 'Tidak ada data',
+                message: 'Tidak ada laporan yang dapat diekspor.',
+            });
+            return;
+        }
+
+        exportRekapitulasi(filteredReports);
+    };
 
     return (
         <DashboardLayout>
@@ -64,37 +121,95 @@ export default function Rekapitulasi() {
                     <h2 className="text-2xl font-bold tracking-tight text-[#0B3C65]">Rekapitulasi</h2>
                     <p className="mt-1 text-xs text-[#8292a5]">Rekapitulasi laporan di lingkungan kampus</p>
                 </div>
+
                 <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                    <div className="grid gap-4 md:grid-cols-3">
-                        {field('Periode Tahun', year, setYear, ['Tahun 2026', 'Tahun 2025'])}
-                        {field('Periode Bulan', month, setMonth, ['Oktober', 'September', 'Agustus'])}
-                        {field('Rentang Tanggal', range, setRange, ['12 Okt 2026 - 24 Okt 2024', '01 Okt 2026 - 31 Okt 2026'])}
+                    <div className="grid gap-4 md:grid-cols-2">
+                        <label className="block">
+                            <span className="mb-2 block text-[12px] font-bold text-[#44556b]">Rentang Tanggal Mulai</span>
+                            <div className="relative">
+                                <Icon name="calendar3" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[12px] text-slate-400" />
+                                <input
+                                    type="date"
+                                    value={startDate}
+                                    onChange={(event) => setStartDate(event.target.value)}
+                                    className="w-full rounded-lg border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-xs text-[#53647a] outline-none focus:border-[#0B3C65]"
+                                />
+                            </div>
+                        </label>
+
+                        <label className="block">
+                            <span className="mb-2 block text-[12px] font-bold text-[#44556b]">Rentang Tanggal Sampai</span>
+                            <div className="relative">
+                                <Icon name="calendar3" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[12px] text-slate-400" />
+                                <input
+                                    type="date"
+                                    value={endDate}
+                                    onChange={(event) => setEndDate(event.target.value)}
+                                    className="w-full rounded-lg border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-xs text-[#53647a] outline-none focus:border-[#0B3C65]"
+                                />
+                            </div>
+                        </label>
                     </div>
-                    <div className="mt-5 flex flex-col gap-3 border-t border-slate-100 pt-4 text-[10px] text-[#8292a5] sm:flex-row sm:items-center sm:justify-between">
-                        <span className="flex items-center"><Icon name="info-circle" className="mr-2 text-[#0B3C65]" />Menampilkan {filteredReports.length} arsip bundel resmi sesuai parameter filter aktif</span>
+
+                    <div className="mt-5 flex flex-col gap-3 border-t border-slate-100 pt-4 text-[12px] text-[#8292a5] sm:flex-row sm:items-center sm:justify-between">
+                        <button
+                            type="button"
+                            onClick={exportData}
+                            className="flex w-fit items-center rounded-lg bg-[#0B3C65] px-4 py-2 font-semibold text-white hover:bg-[#092f50]"
+                        >
+                            <Icon name="download" className="mr-1.5" /> Export Data
+                        </button>
                         <div className="flex items-center gap-4">
-                            <button onClick={resetFilters} className="font-semibold text-[#53647a] hover:text-[#0B3C65]">Reset Filter</button>
-                            <button onClick={handleApplyFilter} className="flex items-center rounded-lg bg-[#0B3C65] px-4 py-2 font-semibold text-white hover:bg-[#092f50]">
-                                <Icon name="filter" className="mr-1" /> Terapkan Filter
+                            <button type="button" onClick={resetFilters} className="font-semibold text-[#53647a] hover:text-[#0B3C65]">
+                                Reset Filter
+                            </button>
+                            <button
+                                type="button"
+                                onClick={handleApplyFilter}
+                                className="flex items-center rounded-lg bg-[#0B3C65] px-4 py-2 font-semibold text-white hover:bg-[#092f50]"
+                            >
+                                <Icon name="filter" className="mr-1.5" /> Terapkan Filter
                             </button>
                         </div>
                     </div>
-                    
-                    {applied && <p className="mt-2 text-[10px] text-emerald-600">Filter berhasil diterapkan.</p>}
                 </section>
-                <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
-                    <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between">
-                        <div>
-                            <h3 className="text-sm font-bold text-[#0B3C65]">Rekap Pelaporan Anti Narkoba</h3>
-                            <p className="text-[10px] text-[#8292a5]">Daftar rekapitulasi berkas tersertifikasi digital siap unduh</p>
-                        </div>
-                        <div className="flex items-center text-xs font-semibold text-[#53647a]">
-                            Export Rekap <Icon name="download" className="ml-1" />
-                        </div>
+
+                {errorMessage ? (
+                    <div className="rounded-xl border border-rose-100 bg-white p-5">
+                        <p role="alert" className="text-sm text-rose-700">{errorMessage}</p>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setIsLoading(true);
+                                setReloadKey((key) => key + 1);
+                            }}
+                            className="mt-3 text-sm font-semibold text-[#0B3C65] underline"
+                        >
+                            Coba lagi
+                        </button>
                     </div>
-                    <DataTable data={filteredReports} columns={columns} initialPageSize={5} infoLabel="arsip" />
-                </section>
+                ) : isLoading ? (
+                    <p className="rounded-xl border border-slate-100 bg-white p-5 text-sm text-slate-600" role="status">
+                        Memuat semua data laporan...
+                    </p>
+                ) : (
+                    <DataTable
+                        data={filteredReports}
+                        columns={columns}
+                        initialPageSize={5}
+                        infoLabel="laporan"
+                        emptyMessage="Tidak ada laporan pada rentang tanggal yang dipilih."
+                    />
+                )}
             </div>
+
+            <Toast
+                isOpen={Boolean(toast)}
+                type={toast?.type}
+                title={toast?.title}
+                message={toast?.message}
+                onClose={() => setToast(null)}
+            />
         </DashboardLayout>
     );
 }

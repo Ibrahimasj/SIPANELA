@@ -1,10 +1,26 @@
 import Icon from '../../../components/common/Icon';
 
+const statusLabels = {
+	menunggu: 'Menunggu',
+	diverifikasi: 'Verifikasi',
+	investigasi: 'Investigasi',
+	selesai: 'Selesai',
+	ditolak: 'Ditolak',
+};
+
+const statusClasses = {
+	menunggu: 'bg-gray-100 text-gray-700',
+	diverifikasi: 'bg-sky-100 text-sky-700',
+	investigasi: 'bg-amber-100 text-amber-700',
+	selesai: 'bg-emerald-100 text-emerald-700',
+	ditolak: 'bg-rose-100 text-rose-700',
+};
+
 const columns = (onOpen) => [
 	{
 		accessorKey: 'idTiket',
 		header: 'ID TIKET',
-		cell: (info) => <span className="font-bold text-[#0B3C65]">{info.getValue()}</span>,
+		cell: (info) => <span className="font-bold text-[#0B3C65]">#{info.getValue()}</span>,
 	},
 	{
 		accessorKey: 'pelapor',
@@ -29,28 +45,20 @@ const columns = (onOpen) => [
 	{
 		accessorKey: 'waktu',
 		header: 'WAKTU LAPORAN',
-		cell: (info) => <span className="text-gray-500 text-xs leading-relaxed">{info.getValue()}</span>,
+		cell: (info) => (
+			<span className="text-gray-500 text-xs leading-relaxed">
+				{new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(info.getValue()))}
+			</span>
+		),
 	},
 	{
 		accessorKey: 'status',
 		header: 'STATUS',
 		cell: (info) => (
-			<span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold ${
-            info.getValue() === 'Selesai' ? 'bg-emerald-100 text-emerald-700' :
-            info.getValue() === 'Investigasi' ? 'bg-amber-100 text-amber-700' :
-            info.getValue() === 'Verifikasi' ? 'bg-sky-100 text-sky-700' :
-            info.getValue() === 'Menunggu' ? 'bg-gray-100 text-gray-700' :
-            'bg-rose-100 text-rose-700'
-        }`}>
-            <span className={`w-1.5 h-1.5 rounded-full mr-1.5 ${
-                info.getValue() === 'Selesai' ? 'bg-emerald-500' :
-                info.getValue() === 'Investigasi' ? 'bg-amber-500' :
-                info.getValue() === 'Verifikasi' ? 'bg-sky-500' :
-                info.getValue() === 'Menunggu' ? 'bg-gray-400' :
-                'bg-rose-500'
-            }`}></span>
-            {info.getValue()}
-        </span>
+			<span className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ${statusClasses[info.getValue()] || 'bg-slate-100 text-slate-700'}`}>
+				<span className={`mr-1.5 h-1.5 w-1.5 rounded-full ${statusClasses[info.getValue()]?.split(' ')[0]?.replace('100', '500') || 'bg-slate-400'}`} />
+				{statusLabels[info.getValue()] || info.getValue()}
+			</span>
 		),
 	},
 	{

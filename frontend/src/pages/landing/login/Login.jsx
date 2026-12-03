@@ -1,20 +1,24 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Logo from '../../../assets/logo_sipanela.svg';
+import LogoPolinela from '../../../assets/logo_polinela.svg';
 import Icon from '../../../components/common/Icon.jsx';
 import { login } from '../../../services/authService.js';
 import Toast from '../../../components/common/Toast.jsx';
+import { useAuth } from '../../../contexts/authContext.js';
 
 export default function Login() {
     const [showPassword, setShowPassword] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [validationErrors, setValidationErrors] = useState({});
     const navigate = useNavigate();
+    const location = useLocation();
+    const { setAuthenticatedUser } = useAuth();
     const [toast, setToast] = useState({
-        isOpen: false,
-        type: "success",
-        title: "",
-        message: "",
+        isOpen: Boolean(location.state?.toast),
+        type: location.state?.toast?.type || "success",
+        title: location.state?.toast?.title || "",
+        message: location.state?.toast?.message || "",
     });
 
     function validateForm(values) {
@@ -59,21 +63,29 @@ export default function Login() {
                 password: values.password,
             });
             
-            // message toast ambil dari response
-            setToast({
-                isOpen: true,
-                type: "success",
-                title: "Login Berhasil!",
-                message: "Anda berhasil login",
-            });
+            if (response.status === 'success') {
+                setAuthenticatedUser(response.user);
+                setToast({
+                    isOpen: true,
+                    type: "success",
+                    title: "Login Berhasil!",
+                    message: response.message,
+                });
 
-            navigate('/dashboard');
+                setTimeout(() => {
+                    navigate(location.state?.from?.pathname || (
+                        response.user.role === 'pelapor' ? '/dashboard/status' : '/dashboard'
+                    ), { replace: true });
+                }, 3200);
+                
+            }
+
         } catch (error) {
             setToast({
                 isOpen: true,
                 type: "error",
                 title: "Login Gagal!",
-                message: "Ada masalah saat login. Silakan coba lagi.",
+                message: error.response?.data?.message || 'Terjadi kesalahan saat login.',
             });
         } finally {
             setIsSubmitting(false);
@@ -93,7 +105,7 @@ export default function Login() {
             />
 
             <Link to="/" className="absolute left-6 top-6 z-10 flex items-center gap-2.5 sm:left-16 sm:top-7">
-                <img src={Logo} alt="Logo SIPANELA" className="h-9 w-9" />
+                <img src={LogoPolinela} alt="Logo SIPANELA" className="h-9 w-9" />
                 <span className="text-[11px] font-semibold text-[#17212B] sm:text-xs">Politeknik Negeri Lampung</span>
             </Link>
 
@@ -107,7 +119,7 @@ export default function Login() {
                 </div>
 
                 <form className="mt-7" noValidate onSubmit={handleSubmit}>
-                    <label htmlFor="username" className="mb-2 text-sm block font-medium text-[#20242A]">Username</label>
+                    <label htmlFor="username" className="mb-2 text-sm block font-medium text-[#20242A]">NPM / NIP / NIK</label>
                     <div className="mb-5">
                         <div className={`flex items-center gap-3 rounded-full border bg-[#F9FAFB]/70 px-5 py-3.5 focus-within:ring-2 focus-within:ring-[#0B3C65]/20 ${validationErrors.username ? 'border-red-500' : 'border-[#E6E6E6]'}`}>
                             <input
@@ -116,7 +128,7 @@ export default function Login() {
                                 type="text"
                                 autoComplete="username"
                                 required
-                                placeholder="Contoh : 21753042 "
+                                placeholder="Masukkan NPM NIP atau NIK"
                                 aria-invalid={Boolean(validationErrors.username)}
                                 aria-describedby={validationErrors.username ? 'username-error' : undefined}
                                 onChange={handleFieldChange}
@@ -141,7 +153,7 @@ export default function Login() {
                             aria-invalid={Boolean(validationErrors.password)}
                             aria-describedby={validationErrors.password ? 'password-error' : undefined}
                             onChange={handleFieldChange}
-                            placeholder="Minimal 8 Karakter"
+                            placeholder="Masukkan password"
                             className="min-w-0 flex-1 bg-transparent text-xs outline-none placeholder:text-[#929292]"
                         />
                         <button

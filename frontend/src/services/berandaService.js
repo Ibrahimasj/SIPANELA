@@ -1,49 +1,6 @@
+import api from '../api/axiosConfig.js';
+import DOMPurify from 'dompurify';
 import { withMockDelay } from './mockUtils.js';
-
-const USE_MOCK = true;
-
-export const EDUCATION_ARTICLES = [
-	{
-		category: 'Fisiologis · DOPSI · SARAF',
-		readTime: '5 menit baca',
-		publisher: 'Satgas Medis Polinela',
-		title: 'Ilusi Energi Sesaat: Bagaimana Amfetamin Merusak Fungsi Memori Permanen',
-		description: 'Banyak mitos di kalangan mahasiswa mengenai zat stimulan penambah fokus saat ujian tugas akhir. Ketahui bagaimana zat ini secara biologis merusak reseptor...',
-		image: 'https://images.unsplash.com/photo-1559757175-0eb30cd8c063?auto=format&fit=crop&w=900&q=85',
-		imageAlt: 'Ilustrasi otak dan sistem saraf',
-		imageClass: 'object-cover',
-	},
-	{
-		category: 'Fisiologis · DOPSI · SARAF',
-		readTime: '5 menit baca',
-		publisher: 'Satgas Medis Polinela',
-		title: 'Ilusi Energi Sesaat: Bagaimana Amfetamin Merusak Fungsi Memori Permanen',
-		description: 'Banyak mitos di kalangan mahasiswa mengenai zat stimulan penambah fokus saat ujian tugas akhir. Ketahui bagaimana zat ini secara biologis merusak reseptor...',
-		image: 'https://images.unsplash.com/photo-1559757175-0eb30cd8c063?auto=format&fit=crop&w=900&q=85',
-		imageAlt: 'Ilustrasi otak dan sistem saraf',
-		imageClass: 'object-cover',
-	},
-	{
-		category: 'Tren & Waspada',
-		readTime: '7 menit baca',
-		publisher: 'Riset BNN & Polinela',
-		title: 'Waspada Vape Berisi Zat Adiktif Narkotika: Fakta & Deteksi Awal',
-		description: 'Kajian laboratorium mengenai penyalahgunaan cairan rokok elektrik sintetik yang mengandung zat psikotropika golongan baru yang membahayakan...',
-		image: 'https://images.unsplash.com/photo-1581093458791-9d42e3c7f9c1?auto=format&fit=crop&w=900&q=85',
-		imageAlt: 'Peralatan laboratorium untuk pengujian',
-		imageClass: 'object-cover',
-	},
-	{
-		category: 'Hukum Kampus',
-		readTime: '4 menit baca',
-		publisher: 'Biro Hukum Polinela',
-		title: 'Konsekuensi Hukum Pidana dan Sanksi Drop Out Tanpa Kompromi',
-		description: 'Penjelasan detail mengenai klausul pakta integritas mahasiswa Politeknik Negeri Lampung dan konsekuensi pidana bila terbukti mengedarkan atau memakai di...',
-		image: 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=900&q=85',
-		imageAlt: 'Ruang sidang pengadilan',
-		imageClass: 'object-cover',
-	},
-];
 
 export const PREVENTION_PILLARS = [
 	{
@@ -79,10 +36,41 @@ export const HERO_IMAGES = [
 	},
 ];
 
+function mapEducationArticle(article) {
+	const template = document.createElement('template');
+	template.innerHTML = DOMPurify.sanitize(article.deskripsi);
+	template.content.querySelectorAll('p,h1,h2,h3,h4,h5,h6,li,blockquote,div,pre,hr,br').forEach((element) => {
+		if (element.tagName === 'BR') {
+			element.replaceWith(document.createTextNode(' '));
+		} else {
+			element.append(document.createTextNode(' '));
+		}
+	});
+	const excerpt = template.content.textContent.replace(/\s+/g, ' ').trim();
+
+	return {
+		id: article.id_artikel,
+		category: article.kategori,
+		readTime: `${Math.max(1, Math.ceil(excerpt.split(/\s+/).filter(Boolean).length / 200))} menit baca`,
+		publisher: article.penulis,
+		title: article.judul,
+		description: article.deskripsi,
+		excerpt,
+		date: article.tanggal_upload,
+		image: api.getUri({ url: article.image_url }),
+		imageAlt: article.judul,
+		imageClass: 'object-cover',
+	};
+}
+
 export function getEducationArticles() {
-	return USE_MOCK
-		? withMockDelay(EDUCATION_ARTICLES)
-		: api.get('/education').then((response) => response.data);
+	return api.get('/public/articles')
+		.then((response) => response.data.articles.map(mapEducationArticle));
+}
+
+export function getEducationArticle(id) {
+	return api.get(`/public/articles/${encodeURIComponent(id)}`)
+		.then((response) => mapEducationArticle(response.data.article));
 }
 
 export function getPreventionPillars() {

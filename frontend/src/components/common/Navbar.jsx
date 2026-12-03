@@ -1,9 +1,12 @@
 import { useState, useRef, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import Logo from '../../assets/logo_sipanela.svg';
 import Icon from './Icon';
+import Toast from './Toast';
+import Modal from './Modal.jsx';
+import { useAuth } from '../../contexts/authContext.js';
 
-export default function Navbar({ activePage, reporter = false }) {
+export default function Navbar({ activePage }) {
     const navItems = ['Beranda', 'Tentang', 'Edukasi', 'Pelaporan'];
     
     // State untuk dropdown profil desktop
@@ -13,6 +16,38 @@ export default function Navbar({ activePage, reporter = false }) {
     // State untuk menu mobile (hamburger) & dropdown profil di mobile
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const [isMobileProfileOpen, setIsMobileProfileOpen] = useState(false);
+    const [toast, setToast] = useState(null);
+    const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
+    const [isLoggingOut, setIsLoggingOut] = useState(false);
+    const { user, isLoading, logout } = useAuth();
+    const navigate = useNavigate();
+    const username = user?.username || user?.name || 'Pengguna';
+    const role = user?.role || '';
+    const initials = username.slice(0, 2).toUpperCase();
+    const dashboardPath = '/dashboard';
+
+    async function handleLogout() {
+        setToast(null);
+
+        try {
+            setIsLoggingOut(true);
+            await logout();
+            setIsLogoutModalOpen(false);
+            setIsOpen(false);
+            setIsMobileMenuOpen(false);
+            setIsMobileProfileOpen(false);
+            navigate('/login', { replace: true });
+        } catch (error) {
+            setIsLogoutModalOpen(false);
+            setToast({
+                type: 'error',
+                title: 'Logout gagal',
+                message: error.response?.data?.message || 'Silakan coba lagi.',
+            });
+        } finally {
+            setIsLoggingOut(false);
+        }
+    }
 
     // Menutup dropdown profil desktop ketika pengguna mengklik di luar area
     useEffect(() => {
@@ -26,6 +61,7 @@ export default function Navbar({ activePage, reporter = false }) {
     }, []);
 
     return (
+        <>
         <header className="sticky top-0 z-50 w-full border-b border-gray-100 bg-white">
             <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-6">
                 {/* Logo Brand */}
@@ -66,17 +102,17 @@ export default function Navbar({ activePage, reporter = false }) {
 
                 {/* Bagian Kanan (Desktop: Profil / Tombol Login) & Tombol Hamburger Mobile */}
                 <div className="flex items-center gap-4">
-                    {reporter ? (
+                    {user ? (
                         <div className="relative hidden md:block" ref={dropdownRef}>
                             <button 
                                 onClick={() => setIsOpen(!isOpen)}
                                 className="flex items-center gap-2 rounded-xl border border-gray-200 px-2.5 py-1.5 text-left text-[#0B3C65] shadow-sm transition-all hover:bg-gray-50 focus:outline-none" 
-                                aria-label="Pengguna pelapor, buka menu dropdown"
+                                aria-label={`${username}, ${role}, buka menu dropdown`}
                             >
-                                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#0B3C65] text-xs font-semibold text-white">PA</span>
+                                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#0B3C65] text-xs font-semibold text-white">{initials}</span>
                                 <span className="text-left">
-                                    <span className="block text-xs font-semibold leading-tight">Pengguna</span>
-                                    <span className="block text-[10px] leading-tight text-gray-500">Pelapor</span>
+                                    <span className="block text-xs font-semibold leading-tight">{username}</span>
+                                    <span className="block text-[10px] leading-tight text-gray-500">{role}</span>
                                 </span>
                                 <Icon name="chevron-down" className={`w-4 h-4 text-gray-400 ml-1 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
                             </button>
@@ -86,21 +122,21 @@ export default function Navbar({ activePage, reporter = false }) {
                                 <div className="absolute right-0 mt-3 w-72 bg-white rounded-2xl shadow-xl border border-gray-100 p-5 z-50">
                                     <div className="flex items-center space-x-3 pb-4 border-b border-gray-100">
                                         <div className="w-12 h-12 rounded-xl bg-[#0B3C65] text-white flex items-center justify-center font-bold text-base shrink-0">
-                                            PA
+                                            {initials}
                                         </div>
                                         <div className="text-left overflow-hidden">
                                             <h4 className="text-base font-bold text-[#0B3C65] leading-tight truncate">
-                                                Pengguna
+                                                {username}
                                             </h4>
                                             <p className="text-xs text-gray-400 mt-0.5 truncate">
-                                                Pelapor
+                                                {role}
                                             </p>
                                         </div>
                                     </div>
 
                                     <div className="pt-2">
                                         <Link 
-                                            to="/dashboard" 
+                                            to={dashboardPath}
                                             onClick={() => setIsOpen(false)}
                                             className="flex items-center space-x-3 py-3 px-2 text-[#0B3C65] font-semibold text-sm hover:bg-gray-50 rounded-lg transition-colors border-b border-gray-100"
                                         >
@@ -109,7 +145,7 @@ export default function Navbar({ activePage, reporter = false }) {
                                         </Link>
 
                                         <Link 
-                                            to="/profil" 
+                                            to="/dashboard/profil"
                                             onClick={() => setIsOpen(false)}
                                             className="flex items-center space-x-3 py-3 px-2 text-[#0B3C65] font-semibold text-sm hover:bg-gray-50 rounded-lg transition-colors border-b border-gray-100"
                                         >
@@ -118,10 +154,7 @@ export default function Navbar({ activePage, reporter = false }) {
                                         </Link>
 
                                         <button 
-                                            onClick={() => {
-                                                setIsOpen(false);
-                                                console.log('Logout clicked');
-                                            }}
+                                            onClick={() => setIsLogoutModalOpen(true)}
                                             className="w-full flex items-center justify-between py-3 px-2 text-rose-500 font-semibold text-sm hover:bg-rose-50/50 rounded-lg transition-colors mt-1"
                                         >
                                             <div className="flex items-center space-x-3">
@@ -134,11 +167,11 @@ export default function Navbar({ activePage, reporter = false }) {
                                 </div>
                             )}
                         </div>
-                    ) : (
+                    ) : !isLoading ? (
                         <Link to="/login" className="hidden md:inline-block rounded-xl border border-gray-300 px-6 py-2.5 text-sm font-semibold text-[#0B3C65] shadow-sm transition-all hover:bg-gray-50">
                             Login
                         </Link>
-                    )}
+                    ) : null}
 
                     {/* Tombol Hamburger Menu (Mobile) */}
                     <button 
@@ -188,7 +221,7 @@ export default function Navbar({ activePage, reporter = false }) {
                     </nav>
 
                     <div className="mt-4 border-t border-gray-100 pt-4">
-                        {reporter ? (
+                        {user ? (
                             <div className="flex flex-col space-y-2">
                                 {/* Tombol Profil Ringkas di Mobile (Pemicu Dropdown) */}
                                 <button 
@@ -196,10 +229,10 @@ export default function Navbar({ activePage, reporter = false }) {
                                     className="flex items-center justify-between w-full px-3 py-2 bg-gray-50 rounded-xl border border-gray-200 focus:outline-none"
                                 >
                                     <div className="flex items-center gap-3">
-                                        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#0B3C65] text-xs font-semibold text-white">PA</div>
+                                        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#0B3C65] text-xs font-semibold text-white">{initials}</div>
                                         <div className="text-left">
-                                            <p className="text-sm font-bold text-[#0B3C65]">Pengguna</p>
-                                            <p className="text-xs text-gray-500">Pelapor</p>
+                                            <p className="text-sm font-bold text-[#0B3C65]">{username}</p>
+                                            <p className="text-xs text-gray-500">{role}</p>
                                         </div>
                                     </div>
                                     <Icon name="chevron-down" className={`w-4 h-4 text-gray-400 transition-transform duration-200 ${isMobileProfileOpen ? 'rotate-180' : ''}`} />
@@ -209,7 +242,7 @@ export default function Navbar({ activePage, reporter = false }) {
                                 {isMobileProfileOpen && (
                                     <div className="flex flex-col space-y-1 pl-2 pt-1 border-l-2 border-gray-200 ml-3">
                                         <Link 
-                                            to="/dashboard" 
+                                            to={dashboardPath}
                                             onClick={() => {
                                                 setIsMobileProfileOpen(false);
                                                 setIsMobileMenuOpen(false);
@@ -219,7 +252,7 @@ export default function Navbar({ activePage, reporter = false }) {
                                             <span>Dashboard</span>
                                         </Link>
                                         <Link 
-                                            to="/profil" 
+                                            to="/dashboard/profil"
                                             onClick={() => {
                                                 setIsMobileProfileOpen(false);
                                                 setIsMobileMenuOpen(false);
@@ -229,11 +262,7 @@ export default function Navbar({ activePage, reporter = false }) {
                                             <span>Lihat Profil</span>
                                         </Link>
                                         <button 
-                                            onClick={() => {
-                                                setIsMobileProfileOpen(false);
-                                                setIsMobileMenuOpen(false);
-                                                console.log('Logout clicked');
-                                            }}
+                                            onClick={() => setIsLogoutModalOpen(true)}
                                             className="flex items-center justify-between w-full px-3 py-2.5 text-sm font-semibold text-rose-500 hover:bg-rose-50 rounded-lg"
                                         >
                                             <span>Keluar / Logout</span>
@@ -242,7 +271,7 @@ export default function Navbar({ activePage, reporter = false }) {
                                     </div>
                                 )}
                             </div>
-                        ) : (
+                        ) : !isLoading ? (
                             <Link 
                                 to="/login" 
                                 onClick={() => setIsMobileMenuOpen(false)}
@@ -250,10 +279,27 @@ export default function Navbar({ activePage, reporter = false }) {
                             >
                                 Login
                             </Link>
-                        )}
+                        ) : null}
                     </div>
                 </div>
             )}
         </header>
+        <Toast
+            isOpen={Boolean(toast)}
+            type={toast?.type}
+            title={toast?.title}
+            message={toast?.message}
+            onClose={() => setToast(null)}
+        />
+        <Modal
+            isOpen={isLogoutModalOpen}
+            title="Konfirmasi Keluar Sesi"
+            message="Sesi terenkripsi Anda akan diakhiri dan Anda perlu memasukkan kredensial kembali untuk mengakses sistem SIPANELA."
+            icon="log-out"
+            isLoading={isLoggingOut}
+            onConfirm={handleLogout}
+            onClose={() => setIsLogoutModalOpen(false)}
+        />
+        </>
     );
 }
