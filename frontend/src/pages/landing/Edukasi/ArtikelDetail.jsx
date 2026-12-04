@@ -53,16 +53,16 @@ export default function ArtikelDetail() {
 
     return (
         <div className="flex min-h-screen flex-col bg-[#F1F6FA] text-[#102B49]">
-            <Navbar activePage="Edukasi" />
+            <Navbar activePage="Artikel" />
 
             <main className="w-full flex-1 px-6 pb-12 pt-7 sm:px-8 sm:pt-9">
                 <article className="mx-auto max-w-3xl">
                     <Link
-                        to="/edukasi"
+                        to="/artikel"
                         className="inline-flex items-center gap-2 text-xs font-medium text-[#42566C] transition-colors hover:text-[#0878B8]"
                     >
                         <Icon name="chevron-left" className="h-3 w-3" />
-                        Kembali ke Beranda Edukasi
+                        Kembali ke Beranda Artikel
                     </Link>
 
                     {isLoading ? (

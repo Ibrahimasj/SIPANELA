@@ -3,10 +3,13 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+<<<<<<< HEAD
 use App\Models\Artikel;
 use App\Models\BeritaAcaraSidak;
 use App\Models\Laporan;
 use App\Models\Survey;
+=======
+>>>>>>> withBackend
 use App\Models\User;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -110,6 +113,7 @@ class UserManagementController extends Controller
             'Akun yang sedang digunakan tidak dapat dihapus.',
         );
 
+<<<<<<< HEAD
         $hasReports = Laporan::query()
             ->where('id_user', $user->id_users)
             ->orWhere('id_petugas', $user->id_users)
@@ -133,8 +137,36 @@ class UserManagementController extends Controller
                 409,
             );
         }
+=======
+        DB::transaction(function () use ($user): void {
+            $userId = $user->getKey();
+            $reportIds = DB::table('laporan')
+                ->select('id_laporan')
+                ->where('id_user', $userId)
+                ->orWhere('id_petugas', $userId);
 
-        $user->delete();
+            DB::table('bukti_pendukung')->whereIn('id_laporan', $reportIds)->delete();
+            DB::table('survey')
+                ->where('id_users', $userId)
+                ->orWhereIn('id_laporan', $reportIds)
+                ->delete();
+            DB::table('verifikasi_laporan')
+                ->where('id_user', $userId)
+                ->orWhereIn('id_laporan', $reportIds)
+                ->delete();
+            DB::table('notifikasi')
+                ->where('id_users', $userId)
+                ->orWhereIn('id_laporan', $reportIds)
+                ->delete();
+            DB::table('laporan')->whereIn('id_laporan', $reportIds)->delete();
+            DB::table('artikel')->where('id_user', $userId)->delete();
+>>>>>>> withBackend
+
+            $user->tokens()->delete();
+            DB::table('sessions')->where('user_id', $userId)->delete();
+            DB::table('password_reset_tokens')->where('email', $user->email)->delete();
+            $user->delete();
+        });
 
         return ApiResponse::success(null, 'Pengguna berhasil dihapus.');
     }

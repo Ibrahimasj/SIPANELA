@@ -7,7 +7,7 @@ import Modal from './Modal.jsx';
 import { useAuth } from '../../contexts/authContext.js';
 
 export default function Navbar({ activePage }) {
-    const navItems = ['Beranda', 'Tentang', 'Edukasi', 'Pelaporan'];
+    const navItems = ['Beranda', 'Tentang', 'Artikel', 'Pelaporan'];
     
     // State untuk dropdown profil desktop
     const [isOpen, setIsOpen] = useState(false);
@@ -89,7 +89,7 @@ export default function Navbar({ activePage }) {
                         const path = 
                             item === 'Beranda' ? '/' :
                             item === 'Tentang' ? '/tentang' :
-                            item === 'Edukasi' ? '/edukasi' : '/lapor';
+                            item === 'Artikel' ? '/artikel' : '/lapor';
 
                         return (
                             <Link key={item} to={path} className={className}>

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import Footer from '../../components/common/Footer.jsx';
 import Navbar from '../../components/common/Navbar.jsx';
 import Icon from '../../components/common/Icon';
-import { getHeroImages, HERO_IMAGES } from '../../services/berandaService.js';
+import { getHeroImages, HERO_IMAGES, EDUCATION_IMAGE } from '../../services/berandaService.js';
 
 function HeroSection({ heroImages, activeImage, changeImage }) {
     return (
@@ -157,7 +157,7 @@ function LandasanHukumSection() {
     );
 }
 
-function EdukasiNarkobaSection() {
+function EdukasiNarkobaSection({ educationImages }) {
     // State untuk melacak tab aktif: 'jenis', 'pencegah', 'gejala', atau 'dampak'
     const [activeTab, setActiveTab] = useState('jenis');
 
@@ -234,13 +234,13 @@ function EdukasiNarkobaSection() {
                         <div className="grid grid-cols-1 lg:grid-cols-[0.95fr_1.25fr] gap-10 items-center">
                             <div className="relative min-h-95 sm:min-h-105">
                                 <img
-                                    src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=900&q=85"
-                                    alt="Mahasiswa memahami dampak narkoba"
+                                    src={educationImages.imageJenis.img1}
+                                    alt="Ilustrasi zat terlarang dan alat suntik untuk edukasi bahaya narkoba"
                                     className="absolute left-0 top-0 h-85 sm:h-97.5 w-[78%] rounded-2xl object-cover"
                                 />
                                 <img
-                                    src="https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=700&q=85"
-                                    alt="Mahasiswa berdiskusi di lingkungan kampus"
+                                    src={educationImages.imageJenis.img2}
+                                    alt="Ilustrasi bahaya narkotika dan zat terlarang"
                                     className="absolute right-0 bottom-0 h-38.75 w-[58%] rounded-xl border-8 border-slate-50 object-cover shadow-lg"
                                 />
                             </div>
@@ -420,13 +420,13 @@ function EdukasiNarkobaSection() {
                         <div className="grid grid-cols-1 lg:grid-cols-[0.95fr_1.25fr] gap-10 items-center">
                             <div className="relative min-h-95 sm:min-h-105">
                                 <img
-                                    src="https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=900&q=85"
-                                    alt="Mahasiswa bekerja sama dalam kegiatan kampus"
+                                    src={educationImages.imagePencegahan.img1}
+                                    alt="Mahasiswa berdiskusi dan belajar bersama"
                                     className="absolute left-0 top-0 h-85 sm:h-97.5 w-[78%] rounded-2xl object-cover"
                                 />
                                 <img
-                                    src="https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=900&q=85"
-                                    alt="Mahasiswa beraktivitas bersama"
+                                    src={educationImages.imagePencegahan.img2}
+                                    alt="Peserta mengikuti sesi penyuluhan di ruang seminar"
                                     className="absolute right-0 bottom-0 h-38.75 w-[58%] rounded-xl border-8 border-white object-cover shadow-lg"
                                 />
                             </div>
@@ -621,13 +621,13 @@ function EdukasiNarkobaSection() {
                         <div className="grid grid-cols-1 lg:grid-cols-[0.95fr_1.25fr] gap-10 items-center">
                             <div className="relative min-h-95 sm:min-h-105">
                                 <img
-                                    src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=900&q=85"
-                                    alt="Mahasiswa dalam suasana kampus"
+                                    src={educationImages.imageGejala.img1}
+                                    alt="Seseorang berbicara dengan konselor"
                                     className="absolute left-0 top-0 h-85 sm:h-97.5 w-[78%] rounded-2xl object-cover"
                                 />
                                 <img
-                                    src="https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=700&q=85"
-                                    alt="Teman sebaya saling mendukung"
+                                    src={educationImages.imageGejala.img2}
+                                    alt="Tenaga kesehatan siap memberikan pendampingan"
                                     className="absolute right-0 bottom-0 h-38.75 w-[58%] rounded-xl border-8 border-white object-cover shadow-lg"
                                 />
                             </div>
@@ -791,13 +791,13 @@ function EdukasiNarkobaSection() {
                         <div className="grid grid-cols-1 lg:grid-cols-[0.95fr_1.25fr] gap-10 items-center">
                             <div className="relative min-h-95 sm:min-h-105">
                                 <img
-                                    src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=700&q=85"
-                                    alt="Mahasiswa merenungkan pilihan dan masa depan"
+                                    src={educationImages.imageDampak.img1}
+                                    alt="Mahasiswa berjalan di perpustakaan dengan deretan buku"
                                     className="absolute left-0 top-0 h-85 sm:h-97.5 w-[78%] rounded-2xl object-cover"
                                 />
                                 <img
-                                    src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=700&q=85"
-                                    alt="Mahasiswa belajar bersama"
+                                    src={educationImages.imageDampak.img2}
+                                    alt="Teman-teman saling mendukung"
                                     className="absolute right-0 bottom-0 h-38.75 w-[58%] rounded-xl border-8 border-white object-cover shadow-lg"
                                 />
                             </div>
@@ -1098,7 +1098,7 @@ function FAQSection() {
     const questions = [
         {
             question: 'Apakah identitas saya sebagai pelapor benar-benar dirahasiakan?',
-            answer: 'Ya, kerahasiaan pelapor adalah prioritas utama SIPANELA. Seluruh laporan dikirim menggunakan enkripsi end-to-end. Sistem secara otomatis menghapus metadata seperti alamat IP, lokasi perangkat, dan detail file sebelum laporan masuk ke dashboard Satgas, serta melindungi pelapor sesuai ketentuan perlindungan saksi.'
+            answer: 'Ya, kerahasiaan pelapor adalah prioritas utama SIPANELA. Seluruh laporan dikirim menggunakan enkripsi end-to-end. kami melindungi pelapor sesuai ketentuan perlindungan saksi.'
         },
         {
             question: 'Bagaimana jika saya tidak tahu nama pasti pelaku atau gedung kejadian?',
@@ -1222,7 +1222,7 @@ export default function Beranda() {
                 <LandasanHukumSection />
 
                 {/* Edukasi Narkoba */}
-                <EdukasiNarkobaSection />
+                <EdukasiNarkobaSection educationImages={EDUCATION_IMAGE} />
 
                 {/* 3 Langkah Sederhana Melaporkan */}
                 <StepsSection />

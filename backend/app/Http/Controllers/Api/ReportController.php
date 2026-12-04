@@ -12,10 +12,14 @@ use App\Support\ApiResponse;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Imagick;
+use ImagickException;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
@@ -204,7 +208,7 @@ class ReportController extends Controller
             'dateTime' => ['required', 'date'],
             'zone' => ['required', 'string', 'max:100'],
             'specificLocation' => ['required', 'string', 'min:10', 'max:150'],
-            'attachment' => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:10240'],
+            'attachment' => ['nullable', 'file', 'mimes:jpg,jpeg,png,heic,heif', 'extensions:jpg,jpeg,png,heic,heif', 'max:10240'],
         ]);
 
         $jenis = JenisLaporan::query()
@@ -228,15 +232,7 @@ class ReportController extends Controller
 
                 if ($request->hasFile('attachment')) {
                     $file = $request->file('attachment');
-                    $storedPath = $file->storeAs(
-                        'reports/evidence',
-                        Str::uuid().'.'.$file->extension(),
-                        'local',
-                    );
-
-                    if (!$storedPath) {
-                        throw new RuntimeException('Lampiran laporan gagal disimpan.');
-                    }
+                    $storedPath = $this->storeEvidence($file);
 
                     BuktiPendukung::query()->create([
                         'id_laporan' => $report->id_laporan,
@@ -285,6 +281,71 @@ class ReportController extends Controller
                 'tanggal_laporan' => $report->tanggal_laporan,
             ],
         ], 'Laporan berhasil dikirim.', 201);
+    }
+
+    private function storeEvidence(UploadedFile $file): string
+    {
+        $extension = strtolower($file->getClientOriginalExtension());
+
+        if (in_array($extension, ['heic', 'heif'], true)) {
+            return $this->storeHeicEvidenceAsJpeg($file, $extension);
+        }
+
+        $storedPath = $file->storeAs(
+            'reports/evidence',
+            Str::uuid().'.'.$file->extension(),
+            'local',
+        );
+
+        if (!$storedPath) {
+            throw new RuntimeException('Lampiran laporan gagal disimpan.');
+        }
+
+        return $storedPath;
+    }
+
+    private function storeHeicEvidenceAsJpeg(UploadedFile $file, string $extension): string
+    {
+        if (!extension_loaded('imagick')) {
+            throw new RuntimeException('Imagick is required to convert HEIC/HEIF evidence.');
+        }
+
+        if (Imagick::queryFormats(strtoupper($extension)) === []) {
+            throw new RuntimeException('Imagick does not support the uploaded HEIC/HEIF format.');
+        }
+
+        $image = new Imagick();
+
+        try {
+            $image->readImage($file->getRealPath().'[0]');
+            $image->setImageFormat('jpeg');
+            $image->setImageCompression(Imagick::COMPRESSION_JPEG);
+            $image->setImageCompressionQuality(85);
+            $image->stripImage();
+
+            $jpegContent = $image->getImageBlob();
+            if ($jpegContent === '') {
+                throw ValidationException::withMessages([
+                    'attachment' => 'Foto HEIC/HEIF tidak dapat dibuka atau dikonversi.',
+                ]);
+            }
+
+            $storedPath = 'reports/evidence/'.Str::uuid().'.jpg';
+            $stored = Storage::disk('local')->put($storedPath, $jpegContent);
+
+            if (!$stored) {
+                Storage::disk('local')->delete($storedPath);
+                throw new RuntimeException('Lampiran laporan gagal disimpan.');
+            }
+
+            return $storedPath;
+        } catch (ImagickException) {
+            throw ValidationException::withMessages([
+                'attachment' => 'Foto HEIC/HEIF tidak dapat dibuka atau dikonversi.',
+            ]);
+        } finally {
+            $image->clear();
+        }
     }
 
     public function notifications(Request $request): JsonResponse
