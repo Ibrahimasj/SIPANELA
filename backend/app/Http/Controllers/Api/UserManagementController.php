@@ -3,13 +3,6 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-<<<<<<< HEAD
-use App\Models\Artikel;
-use App\Models\BeritaAcaraSidak;
-use App\Models\Laporan;
-use App\Models\Survey;
-=======
->>>>>>> withBackend
 use App\Models\User;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -113,31 +106,6 @@ class UserManagementController extends Controller
             'Akun yang sedang digunakan tidak dapat dihapus.',
         );
 
-<<<<<<< HEAD
-        $hasReports = Laporan::query()
-            ->where('id_user', $user->id_users)
-            ->orWhere('id_petugas', $user->id_users)
-            ->exists();
-        $hasArticles = Artikel::query()->where('id_user', $user->id_users)->exists();
-        $hasSurveys = Survey::query()->where('id_users', $user->id_users)->exists();
-        $hasFieldInspections = BeritaAcaraSidak::query()
-            ->where('id_pembuat', $user->id_users)
-            ->exists();
-        $hasAuditRecords = DB::table('verifikasi_laporan')
-            ->where('id_user', $user->id_users)
-            ->exists()
-            || DB::table('notifikasi')
-                ->where('id_users', $user->id_users)
-                ->exists();
-
-        if ($hasReports || $hasArticles || $hasSurveys || $hasAuditRecords || $hasFieldInspections) {
-            return ApiResponse::error(
-                'Pengguna tidak dapat dihapus karena masih terkait dengan data sistem.',
-                null,
-                409,
-            );
-        }
-=======
         DB::transaction(function () use ($user): void {
             $userId = $user->getKey();
             $reportIds = DB::table('laporan')
@@ -160,7 +128,6 @@ class UserManagementController extends Controller
                 ->delete();
             DB::table('laporan')->whereIn('id_laporan', $reportIds)->delete();
             DB::table('artikel')->where('id_user', $userId)->delete();
->>>>>>> withBackend
 
             $user->tokens()->delete();
             DB::table('sessions')->where('user_id', $userId)->delete();
