@@ -8,11 +8,17 @@ import Step4 from './Step4.jsx';
 import Toast from '../../../components/common/Toast.jsx';
 import { createReport } from '../../../services/reportService.js';
 
+const getNow = () => {
+  const now = new Date();
+  now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+  return now.toISOString().slice(0, 16);
+};
+
 export default function Lapor() {
     const [step, setStep] = useState(1);
     const [description, setDescription] = useState('');
     const [category, setCategory] = useState('');
-    const [dateTime, setDateTime] = useState("");
+    const [dateTime, setDateTime] = useState(getNow());
     const [selectedFile, setSelectedFile] = useState(null);
     const [fileError, setFileError] = useState('');
     const [isDragging, setIsDragging] = useState(false);
@@ -33,9 +39,11 @@ export default function Lapor() {
     const selectFile = (file) => {
         if (!file) return;
 
-        const allowedTypes = ['image/jpeg', 'image/png'];
-        if (!allowedTypes.includes(file.type)) {
-            setFileError('Format file harus JPG, PNG, atau JPEG.');
+        const allowedTypes = ['image/jpeg', 'image/png', 'image/heic', 'image/heif'];
+        const fileExtension = file.name.split('.').pop()?.toLowerCase();
+        const allowedExtensions = ['jpg', 'jpeg', 'png', 'heic', 'heif'];
+        if (!allowedTypes.includes(file.type) && !allowedExtensions.includes(fileExtension)) {
+            setFileError('Format file harus JPG, PNG, JPEG, HEIC, atau HEIF.');
             return;
         }
         if (file.size > 10 * 1024 * 1024) {
@@ -112,7 +120,7 @@ export default function Lapor() {
                         <div className="relative mx-auto flex max-w-2xl justify-between">
                             <div className="absolute left-[5%] right-[5%] top-4 h-0.5 bg-[#E1E8EF]" />
                             <div className={`absolute left-[5%] top-4 h-0.5 ${step >= 3 ? 'w-[90%] bg-[#10B981]' : step === 2 ? 'w-[45%] bg-[#10B981]' : 'w-0 bg-[#10B981]'}`} />
-                            {['Detail Kejadian', 'Titik Lokasi', 'Konfirmasi'].map((stepName, index) => {
+                            {['Detail Kejadian', 'Lokasi', 'Konfirmasi'].map((stepName, index) => {
                                 const isComplete = index + 1 < step;
                                 const isActive = index + 1 === step;
                                 return (

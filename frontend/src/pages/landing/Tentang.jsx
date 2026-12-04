@@ -3,12 +3,13 @@ import Footer from '../../components/common/Footer.jsx';
 import Navbar from '../../components/common/Navbar.jsx';
 import Icon from '../../components/common/Icon';
 import { getOrganization, ORGANIZATION } from '../../services/organizationService.js';
+import defaultProfile from '../../assets/default-profile.svg';
 
 function MemberCard({ member, leadership = false, leaders }) {
     return (
         <article className="flex min-h-51.25 flex-col items-center rounded-lg border p-4 text-center shadow-sm transition-transform hover:-translate-y-1 hover:transition-all hover:border-[#D8E2EA] hover:bg-white hover:text-[#0B3C65] border-[#1B527C] bg-[#10436B] text-white">
             <img
-                src={`https://i.pravatar.cc/160?img=${member.image}`}
+                src={defaultProfile}
                 alt=""
                 loading="lazy"
                 className="mb-2 h-19 w-19 rounded-xl border-[3px] border-white/70 object-cover shadow-sm"
@@ -52,7 +53,7 @@ export default function Tentang() {
                         <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-[#0B3C65] sm:text-4xl">TENTANG KAMI</h1>
                         <span className="mx-auto mt-2 block h-1 w-12 rounded-full bg-[#0B3C65]" />
                         <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-[#52657C]">
-                            Mengenal lebih dekat SATGAS P4GN POLINELA dalam mewujudkan lingkungan pendidikan vokasi yang bersih, aman, dan berintegritas tanpa toleransi terhadap peredaran dan penyalahgunaan narkoba.
+                            Mengenal lebih dekat SATGAS ANTI NARKOBA POLINELA dalam mewujudkan lingkungan pendidikan vokasi yang bersih, aman, dan berintegritas tanpa toleransi terhadap peredaran dan penyalahgunaan narkoba.
                         </p>
                     </div>
 

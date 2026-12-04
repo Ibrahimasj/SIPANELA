@@ -1,6 +1,16 @@
 import api from '../api/axiosConfig.js';
 import DOMPurify from 'dompurify';
 import { withMockDelay } from './mockUtils.js';
+import HeroImage1 from '../assets/images/hero_image1.jpg';
+import HeroImage2 from '../assets/images/hero_image2.jpg';
+import ImageJenis1 from '../assets/images/image1-jenis-narkoba.jpg';
+import ImageJenis2 from '../assets/images/image2-jenis-narkoba.jpg';
+import ImagePreventionCollaboration from '../assets/images/edukasi-pencegahan-kolaborasi.jpg';
+import ImagePreventionClass from '../assets/images/edukasi-pencegahan-kelas.jpg';
+import ImageSymptomsCounseling from '../assets/images/edukasi-gejala-konseling.jpg';
+import ImageSymptomsHealthCare from '../assets/images/edukasi-gejala-tenaga-kesehatan.jpg';
+import ImageImpactAcademic from '../assets/images/edukasi-dampak-akademik.jpg';
+import ImageImpactPeerSupport from '../assets/images/edukasi-dampak-dukungan-teman.jpg';
 
 export const PREVENTION_PILLARS = [
 	{
@@ -27,14 +37,33 @@ export const PREVENTION_PILLARS = [
 
 export const HERO_IMAGES = [
 	{
-		src: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSNuVA_8s_RSw64TP8cOureZ-Hibw7FRRDlMvS8NMXTkUlCmXlJ5yAO46PC&s=10',
+		src: HeroImage1,
 		alt: 'Gedung kampus',
 	},
 	{
-		src: 'https://lampungpro.co/laravel-filemanager/photos/32/Polinela/IMG-20230429-WA0002.jpg',
+		src: HeroImage2,
 		alt: 'Suasana lingkungan perguruan tinggi',
 	},
 ];
+
+export const EDUCATION_IMAGE = {
+	imageJenis: {
+		img1: ImageJenis1,
+		img2: ImageJenis2,
+	},
+	imagePencegahan: {
+		img1: ImagePreventionCollaboration,
+		img2: ImagePreventionClass,
+	},
+	imageGejala: {
+		img1: ImageSymptomsCounseling,
+		img2: ImageSymptomsHealthCare,
+	},
+	imageDampak: {
+		img1: ImageImpactAcademic,
+		img2: ImageImpactPeerSupport,
+	},
+};
 
 function mapEducationArticle(article) {
 	const template = document.createElement('template');

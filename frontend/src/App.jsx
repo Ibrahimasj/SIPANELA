@@ -3,7 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext.jsx';
 import ProtectedRoute from './components/common/ProtectedRoute.jsx';
 import Beranda from './pages/landing/Beranda.jsx';
-import Edukasi from './pages/landing/Edukasi/Edukasi.jsx';
+import Edukasi from './pages/landing/Edukasi/Artikel.jsx';
 import ArtikelDetail from './pages/landing/Edukasi/ArtikelDetail.jsx';
 import Lapor from './pages/landing/Lapor/Lapor.jsx';
 import Login from './pages/landing/login/Login.jsx';
@@ -51,8 +51,8 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Beranda />} />
-          <Route path="/edukasi" element={<Edukasi />} />
-          <Route path="/edukasi/artikel/:id" element={<ArtikelDetail />} />
+          <Route path="/artikel" element={<Edukasi />} />
+          <Route path="/artikel/:id" element={<ArtikelDetail />} />
           <Route path="/lapor" element={protect(<Lapor />)} />
           <Route path="/login" element={<Login />} />
           <Route path="/lupa-password" element={<LupaPassword />} />

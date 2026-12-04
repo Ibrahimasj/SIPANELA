@@ -33,7 +33,7 @@ export default function Step1({
             <div className="h-1.5 bg-[#1CA1C7]" />
             <div className="p-6 sm:p-8">
                 <div className="border-b border-[#EDF1F5] pb-5">
-                    <h1 className="text-xl font-bold leading-tight text-[#0B3C65] sm:text-2xl">Formulir Pelaporan Publik</h1>
+                    <h1 className="text-xl font-bold leading-tight text-[#0B3C65] sm:text-2xl">Formulir Pelaporan</h1>
                     <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#71849B]">
                         Langkah 1 dari 3: Masukkan rincian insiden yang Anda ketahui secara obyektif tanpa menyebut identitas pribadi Anda.
                     </p>
@@ -91,11 +91,11 @@ export default function Step1({
 
                 <div className="mt-6">
                     <label className="block text-sm font-semibold text-[#172B45]">Unggah Bukti Pendukung (Opsional)</label>
-                    <p className="mt-1 text-xs text-[#71849B]">Format yang didukung: JPG, PNG, JPEG (Maks. 10MB per berkas).</p>
+                    <p className="mt-1 text-xs text-[#71849B]">Format yang didukung: JPG, PNG, JPEG, HEIC, HEIF (Maks. 10MB per berkas).</p>
                     <input
                         ref={fileInputRef}
                         type="file"
-                        accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+                        accept=".jpg,.jpeg,.png,.heic,.heif,image/jpeg,image/png,image/heic,image/heif"
                         className="sr-only"
                         aria-label="Pilih file bukti pendukung"
                         onChange={(event) => selectFile(event.target.files?.[0])}

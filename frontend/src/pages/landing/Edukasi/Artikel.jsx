@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import Footer from '../../../components/common/Footer.jsx';
 import Navbar from '../../../components/common/Navbar.jsx';
 import { Link } from 'react-router-dom';
-import Icon from '../../../components/common/Icon';
+import Icon from '../../../components/common/Icon.jsx';
 import { getEducationArticles } from '../../../services/berandaService.js';
 
 function ArticleCard({ article }) {
@@ -44,7 +44,7 @@ function ArticleCard({ article }) {
 
                 <div className="mt-auto border-t border-[#E9EEF2] pt-3">
                     <Link
-                        to={`/edukasi/artikel/${article.id}`}
+                        to={`/artikel/${article.id}`}
                         className="inline-flex w-full justify-center rounded-full border border-[#0B3C65] px-4 py-2 text-xs font-medium text-[#0B3C65] transition-colors hover:bg-[#0B3C65] hover:text-white"
                     >
                         Pelajari Selengkapnya
@@ -55,7 +55,7 @@ function ArticleCard({ article }) {
     );
 }
 
-export default function Edukasi() {
+export default function Artikel() {
     const [articles, setArticles] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
     const [loadError, setLoadError] = useState('');
@@ -68,7 +68,7 @@ export default function Edukasi() {
             })
             .catch((error) => {
                 if (isActive) {
-                    setLoadError(error.response?.data?.message || 'Gagal memuat artikel edukasi.');
+                    setLoadError(error.response?.data?.message || 'Gagal memuat artikel.');
                 }
             })
             .finally(() => {
@@ -82,7 +82,7 @@ export default function Edukasi() {
 
     return (
         <div className="flex min-h-screen flex-col bg-[#F1F6FA] text-[#102B49]">
-            <Navbar activePage="Edukasi" />
+            <Navbar activePage="Artikel" />
 
             <main className="w-full flex-1 px-6 pb-12 pt-8 sm:px-8 sm:pt-10">
                 <section className="mx-auto max-w-6xl">
@@ -97,7 +97,7 @@ export default function Edukasi() {
                         </p>
                     ) : isLoading ? (
                         <p role="status" className="rounded-xl bg-white p-5 text-sm text-slate-600">
-                            Memuat artikel edukasi...
+                            Memuat artikel ...
                         </p>
                     ) : articles.length > 0 ? (
                         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
