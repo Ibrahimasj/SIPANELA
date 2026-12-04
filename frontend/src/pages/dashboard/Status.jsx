@@ -56,6 +56,7 @@ function getStageState(status, stageIndex) {
 	const currentIndex = STATUS_FLOW.findIndex((stage) => stage.key === status);
 	if (currentIndex === -1) return 'upcoming';
 	if (stageIndex < currentIndex) return 'complete';
+	if	(status === 'selesai') return 'complete';
 	if (stageIndex === currentIndex) return 'current';
 	return 'upcoming';
 }
