@@ -11,8 +11,6 @@ const navigationLinks = [
 const copyrightYear = new Date().getFullYear();
 
 export default function Footer() {
-	const scrollToTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
-
 	return (
 		<footer className="w-full bg-[#F1F6FA]">
 			<div className="overflow-hidden border border-[#D7E5ED] bg-[#0B3C65] text-white shadow-[0_12px_35px_rgba(11,60,101,0.12)]">
@@ -31,7 +29,7 @@ export default function Footer() {
 						</Link>
 
 						<p className="mt-5 max-w-sm text-sm leading-relaxed text-[#D6E6EF]">
-							Kanal pelaporan dan edukasi untuk mendukung lingkungan kampus POLINELA yang aman dan bebas narkoba.
+							Sistem pelaporan dan edukasi untuk mendukung lingkungan kampus POLINELA yang aman dan bebas narkoba.
 						</p>
 						<div className="mt-5 flex items-center gap-3" aria-label="Media sosial SIPANELA">
 							<a href="https://www.instagram.com/satgasantinarkoba_polinela/" target="_blank" rel="noopener noreferrer"

@@ -201,7 +201,7 @@ export default function Navbar({ activePage }) {
                             const path = 
                                 item === 'Beranda' ? '/' :
                                 item === 'Tentang' ? '/tentang' :
-                                item === 'Edukasi' ? '/edukasi' : '/lapor';
+                                item === 'Artikel' ? '/artikel' : '/lapor';
 
                             return (
                                 <Link
