@@ -130,7 +130,73 @@ class SuratKasusApiTest extends TestCase
             ->assertJsonStructure(['data' => ['errors' => ['jenis_surat']]]);
     }
 
-    public function test_a_report_cannot_have_more_than_five_letters(): void
+    public function test_bap_letter_uses_the_entered_document_number(): void
+    {
+        $staff = User::factory()->create(['role' => 'superadmin']);
+        $report = $this->createReport($staff);
+
+        $this->actingAs($staff, 'web')
+            ->postJson('/api/case-letters', $this->validPayload($report->id_laporan, [
+                'jenis_surat' => 'surat_berita_acara_pemeriksaan',
+                'data_surat' => $this->validData('surat_berita_acara_pemeriksaan'),
+            ]))
+            ->assertCreated()
+            ->assertJsonPath('data.surat.nomor_surat', '0001/BAP/SATGAS-AN/2026');
+    }
+
+    public function test_bap_number_is_unique_and_can_be_edited(): void
+    {
+        $staff = User::factory()->create(['role' => 'superadmin']);
+        $firstReport = $this->createReport($staff);
+        $secondReport = $this->createReport($staff);
+        $payload = $this->validPayload($firstReport->id_laporan, [
+            'jenis_surat' => 'surat_berita_acara_pemeriksaan',
+            'data_surat' => $this->validData('surat_berita_acara_pemeriksaan'),
+        ]);
+        $created = $this->actingAs($staff, 'web')
+            ->postJson('/api/case-letters', $payload)
+            ->assertCreated();
+        $letterId = $created->json('data.surat.id_surat');
+
+        $this->actingAs($staff, 'web')
+            ->postJson('/api/case-letters', $this->validPayload($secondReport->id_laporan, [
+                'jenis_surat' => 'surat_berita_acara_pemeriksaan',
+                'data_surat' => $this->validData('surat_berita_acara_pemeriksaan'),
+            ]))
+            ->assertUnprocessable()
+            ->assertJsonStructure(['data' => ['errors' => ['data_surat.nomor_surat']]]);
+
+        $updatedData = [
+            ...$this->validData('surat_berita_acara_pemeriksaan'),
+            'nomor_surat' => '0002/BAP/SATGAS-AN/2026',
+        ];
+        $this->actingAs($staff, 'web')
+            ->putJson('/api/case-letters/'.$letterId, [
+                'jenis_surat' => 'surat_berita_acara_pemeriksaan',
+                'tanggal_surat' => '2026-12-04',
+                'data_surat' => $updatedData,
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.surat.nomor_surat', '0002/BAP/SATGAS-AN/2026');
+    }
+
+    public function test_wajib_lapor_letter_can_be_created_with_its_template_fields(): void
+    {
+        $staff = User::factory()->create(['role' => 'superadmin']);
+        $report = $this->createReport($staff);
+
+        $this->actingAs($staff, 'web')
+            ->postJson('/api/case-letters', $this->validPayload($report->id_laporan, [
+                'jenis_surat' => 'surat_pernyataan_wajib_lapor',
+                'data_surat' => $this->validData('surat_pernyataan_wajib_lapor'),
+            ]))
+            ->assertCreated()
+            ->assertJsonPath('data.surat.jenis_surat', 'surat_pernyataan_wajib_lapor')
+            ->assertJsonPath('data.surat.data_surat.hari_wajib_lapor', 'Senin dan Kamis')
+            ->assertJsonPath('data.surat.data_surat.waktu_wajib_lapor', '09:00');
+    }
+
+    public function test_a_report_cannot_have_more_than_six_letters(): void
     {
         $staff = User::factory()->create(['role' => 'superadmin']);
         $report = $this->createReport($staff);
@@ -140,6 +206,7 @@ class SuratKasusApiTest extends TestCase
             'surat_rujukan_konseling_rehab',
             'surat_pemanggilan',
             'surat_berita_acara_pemeriksaan',
+            'surat_pernyataan_wajib_lapor',
         ];
 
         foreach ($types as $index => $type) {
@@ -147,7 +214,9 @@ class SuratKasusApiTest extends TestCase
                 'id_laporan' => $report->id_laporan,
                 'id_pembuat' => $staff->getKey(),
                 'jenis_surat' => $type,
-                'nomor_surat' => 'SPN/TEST/2026/'.($index + 1),
+                'nomor_surat' => $type === 'surat_berita_acara_pemeriksaan'
+                    ? $this->validData($type)['nomor_surat']
+                    : 'SPN/TEST/2026/'.($index + 1),
                 'tanggal_surat' => '2026-12-04',
                 'data_surat' => $this->validData($type),
             ]);
@@ -208,7 +277,7 @@ class SuratKasusApiTest extends TestCase
                 'jenis_surat' => 'surat_berita_acara_pemeriksaan',
             ]))
             ->assertUnprocessable()
-            ->assertJsonStructure(['data' => ['errors' => ['data_surat.tanggal_agenda']]]);
+            ->assertJsonStructure(['data' => ['errors' => ['data_surat.nama_mahasiswa']]]);
     }
 
     public function test_deleting_a_user_removes_their_case_letters_before_their_reports(): void
@@ -305,14 +374,20 @@ class SuratKasusApiTest extends TestCase
                 'jabatan_penandatangan' => 'Petugas',
             ],
             'surat_berita_acara_pemeriksaan' => [
-                'pihak_terkait' => 'Mahasiswa Contoh',
-                'tanggal_agenda' => '2026-12-05',
-                'waktu_agenda' => '09:00',
-                'lokasi_agenda' => 'Ruang Konseling',
-                'uraian_pemeriksaan' => 'Uraian pemeriksaan.',
-                'isi_surat' => 'Isi berita acara.',
-                'penandatangan' => 'Petugas Contoh',
-                'jabatan_penandatangan' => 'Petugas',
+                'nomor_surat' => '0001/BAP/SATGAS-AN/2026',
+                'nama_mahasiswa' => 'Mahasiswa Contoh',
+                'npm_prodi' => '22141101 / Agribisnis',
+                'kategori_temuan' => 'Sedang',
+                'waktu_tempat_kejadian' => '04 Desember 2026, Gedung Utama.',
+                'barang_bukti' => 'Tidak ada.',
+                'keterangan_singkat' => 'Keterangan hasil pemeriksaan.',
+                'pernyataan' => 'Terperiksa menjelaskan bahwa ...',
+            ],
+            'surat_pernyataan_wajib_lapor' => [
+                'nama_mahasiswa' => 'Mahasiswa Contoh',
+                'npm_prodi' => '22141101 / Agribisnis',
+                'hari_wajib_lapor' => 'Senin dan Kamis',
+                'waktu_wajib_lapor' => '09:00',
             ],
             default => [],
         };

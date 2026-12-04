@@ -16,7 +16,7 @@ use Illuminate\Validation\ValidationException;
 
 class SuratKasusController extends Controller
 {
-    private const MAX_LETTERS_PER_REPORT = 5;
+    private const MAX_LETTERS_PER_REPORT = 6;
 
     private const TYPES = [
         'surat_peringatan',
@@ -24,14 +24,16 @@ class SuratKasusController extends Controller
         'surat_rujukan_konseling_rehab',
         'surat_pemanggilan',
         'surat_berita_acara_pemeriksaan',
+        'surat_pernyataan_wajib_lapor',
     ];
 
     private const REQUIRED_FIELDS = [
-        'surat_peringatan' => ['pihak_terkait', 'tingkat_peringatan', 'tindakan_perbaikan', 'isi_surat', 'penandatangan', 'jabatan_penandatangan'],
+        'surat_peringatan' => ['pihak_terkait', 'tingkat_peringatan', 'tindakan_perbaikan', 'isi_surat'],
         'surat_panggilan_klarifikasi' => ['pihak_terkait', 'alasan_pemanggilan', 'tanggal_agenda', 'waktu_agenda', 'lokasi_agenda', 'isi_surat', 'penandatangan', 'jabatan_penandatangan'],
         'surat_rujukan_konseling_rehab' => ['pihak_terkait', 'tujuan_rujukan', 'alamat_rujukan', 'catatan_rujukan', 'isi_surat', 'penandatangan', 'jabatan_penandatangan'],
         'surat_pemanggilan' => ['pihak_terkait', 'alasan_pemanggilan', 'tanggal_agenda', 'waktu_agenda', 'lokasi_agenda', 'isi_surat', 'penandatangan', 'jabatan_penandatangan'],
-        'surat_berita_acara_pemeriksaan' => ['pihak_terkait', 'tanggal_agenda', 'waktu_agenda', 'lokasi_agenda', 'uraian_pemeriksaan', 'isi_surat', 'penandatangan', 'jabatan_penandatangan'],
+        'surat_berita_acara_pemeriksaan' => ['nomor_surat', 'nama_mahasiswa', 'npm_prodi', 'kategori_temuan', 'waktu_tempat_kejadian', 'keterangan_singkat', 'pernyataan'],
+        'surat_pernyataan_wajib_lapor' => ['nama_mahasiswa', 'npm_prodi', 'hari_wajib_lapor', 'waktu_wajib_lapor'],
     ];
 
     public function index(Request $request): JsonResponse
@@ -89,7 +91,7 @@ class SuratKasusController extends Controller
 
             if ($existingLetters->count() >= self::MAX_LETTERS_PER_REPORT) {
                 throw ValidationException::withMessages([
-                    'id_laporan' => ['Laporan ini sudah memiliki maksimal 5 surat. Edit surat yang ada melalui arsip.'],
+                    'id_laporan' => ['Laporan ini sudah memiliki maksimal 6 surat. Edit surat yang ada melalui arsip.'],
                 ]);
             }
 
@@ -103,14 +105,18 @@ class SuratKasusController extends Controller
                 'id_laporan' => $report->id_laporan,
                 'id_pembuat' => $request->user()->getKey(),
                 'jenis_surat' => $validated['jenis_surat'],
-                'nomor_surat' => 'DRAF-'.Str::uuid(),
+                'nomor_surat' => $validated['jenis_surat'] === 'surat_berita_acara_pemeriksaan'
+                    ? $validated['data_surat']['nomor_surat']
+                    : 'DRAF-'.Str::uuid(),
                 'tanggal_surat' => $validated['tanggal_surat'],
                 'data_surat' => $validated['data_surat'],
             ]);
 
-            $letter->update([
-                'nomor_surat' => $this->generatedNumber($letter),
-            ]);
+            if ($validated['jenis_surat'] !== 'surat_berita_acara_pemeriksaan') {
+                $letter->update([
+                    'nomor_surat' => $this->generatedNumber($letter),
+                ]);
+            }
 
             return $letter->load([
                 'laporan:id_laporan,id_jenis,id_user,id_petugas,nama_tempat,detail_tempat',
@@ -127,7 +133,7 @@ class SuratKasusController extends Controller
     public function update(Request $request, int $letter): JsonResponse
     {
         $letter = $this->visibleLettersQuery($request)->findOrFail($letter);
-        $validated = $this->validatedInput($request, true);
+        $validated = $this->validatedInput($request, true, $letter->id_surat);
 
         DB::transaction(function () use ($request, $letter, $validated): void {
             $this->findVisibleReport($request, $letter->id_laporan, true);
@@ -151,7 +157,9 @@ class SuratKasusController extends Controller
                 'data_surat' => $validated['data_surat'],
             ])->save();
 
-            if ($previousType !== $letter->jenis_surat || $previousDate !== $letter->tanggal_surat->format('Y-m-d')) {
+            if ($letter->jenis_surat === 'surat_berita_acara_pemeriksaan') {
+                $letter->update(['nomor_surat' => $validated['data_surat']['nomor_surat']]);
+            } elseif ($previousType !== $letter->jenis_surat || $previousDate !== $letter->tanggal_surat->format('Y-m-d')) {
                 $letter->update(['nomor_surat' => $this->generatedNumber($letter)]);
             }
         });
@@ -175,7 +183,7 @@ class SuratKasusController extends Controller
         return ApiResponse::success(null, 'Surat kasus berhasil dihapus.');
     }
 
-    private function validatedInput(Request $request, bool $isUpdate = false): array
+    private function validatedInput(Request $request, bool $isUpdate = false, ?int $letterId = null): array
     {
         $rules = [
             'jenis_surat' => ['required', Rule::in(self::TYPES)],
@@ -190,13 +198,29 @@ class SuratKasusController extends Controller
 
         $validated = $request->validate($rules);
         $type = $validated['jenis_surat'];
+        $numberUniqueRule = Rule::unique('surat_kasus', 'nomor_surat');
+        if ($letterId !== null) {
+            $numberUniqueRule->ignore($letterId, 'id_surat');
+        }
+
         $fieldRules = [];
         foreach (self::REQUIRED_FIELDS[$type] as $field) {
             $fieldRules["data_surat.{$field}"] = match ($field) {
                 'tanggal_agenda' => ['required', 'date_format:Y-m-d'],
                 'waktu_agenda' => ['required', 'date_format:H:i'],
+                'waktu_wajib_lapor' => ['required', 'date_format:H:i'],
+                'kategori_temuan' => ['required', Rule::in(['Ringan', 'Sedang', 'Berat'])],
+                'nomor_surat' => [
+                    'required',
+                    'string',
+                    'max:60',
+                    $numberUniqueRule,
+                ],
                 default => ['required', 'string', 'max:5000'],
             };
+        }
+        if ($type === 'surat_berita_acara_pemeriksaan') {
+            $fieldRules['data_surat.barang_bukti'] = ['nullable', 'string', 'max:5000'];
         }
 
         $request->validate($fieldRules);
@@ -243,6 +267,7 @@ class SuratKasusController extends Controller
             'surat_rujukan_konseling_rehab' => 'RK',
             'surat_pemanggilan' => 'PM',
             'surat_berita_acara_pemeriksaan' => 'BAP',
+            'surat_pernyataan_wajib_lapor' => 'WL',
         };
 
         return sprintf(

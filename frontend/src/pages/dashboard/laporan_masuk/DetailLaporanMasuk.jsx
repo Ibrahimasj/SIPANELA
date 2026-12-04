@@ -203,7 +203,7 @@ export default function DetailLaporanMasuk() {
 						onClick={() => setIsLetterModalOpen(true)}
 						className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[#0B3C65] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#082F50]"
 					>
-						<Icon name="file-pen" />
+						<Icon name="mail" />
 						Penerbitan Surat
 					</button>
 				</div>

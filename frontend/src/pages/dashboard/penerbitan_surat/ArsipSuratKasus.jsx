@@ -111,7 +111,7 @@ export default function ArsipSuratKasus({ reportId, onEdit, onDeleted }) {
 										<span className="inline-flex rounded-full bg-[#EFF5FF] px-2.5 py-1 text-[11px] font-semibold text-[#0B3C65]">
 											{type.label}
 										</span>
-										<h4 className="mt-2 break-words text-sm font-bold text-[#163B5B]">{letter.nomor_surat}</h4>
+										<h4 className="mt-2 wrap-break-words text-sm font-bold text-[#163B5B]">{letter.nomor_surat}</h4>
 									</div>
 									<span className="shrink-0 text-xs text-slate-500">{formatDate(letter.tanggal_surat)}</span>
 								</div>
@@ -120,7 +120,9 @@ export default function ArsipSuratKasus({ reportId, onEdit, onDeleted }) {
 									<dt className="text-slate-500">Tiket laporan</dt>
 									<dd className="font-medium text-slate-700">{letter.idTiket}</dd>
 									<dt className="text-slate-500">Pihak terkait</dt>
-									<dd className="truncate font-medium text-slate-700" title={data.pihak_terkait}>{data.pihak_terkait || '-'}</dd>
+									<dd className="truncate font-medium text-slate-700" title={data.pihak_terkait || data.nama_mahasiswa}>
+										{data.pihak_terkait || data.nama_mahasiswa || '-'}
+									</dd>
 									<dt className="text-slate-500">Lokasi kasus</dt>
 									<dd className="truncate text-slate-700" title={letter.laporan?.lokasi}>{letter.laporan?.lokasi || '-'}</dd>
 									{data.perihal && (

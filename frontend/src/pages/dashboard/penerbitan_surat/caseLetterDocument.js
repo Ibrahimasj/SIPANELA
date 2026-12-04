@@ -1,3 +1,4 @@
+import polinelaLogo from '../../../assets/logo_polinela.svg';
 import { getCaseLetterFields, getCaseLetterType } from './caseLetterConfig.js';
 
 function escapeHtml(value) {
@@ -17,11 +18,205 @@ function formatDate(value) {
 	return new Intl.DateTimeFormat('id-ID', { dateStyle: 'long', timeZone: 'Asia/Jakarta' }).format(date);
 }
 
+const LETTERHEAD_STYLES = `
+	.letterhead{position:relative;min-height:27mm;padding:0 21mm 3mm;text-align:center;border-bottom:3px double #111}
+	.letterhead img{position:absolute;left:0;top:0;width:19mm;height:19mm;object-fit:contain}
+	.satgas-seal{position:absolute;right:0;top:0;width:18mm;height:18mm;border:1px solid #6b8795;border-radius:50%;display:flex;align-items:center;justify-content:center;text-align:center;padding:2mm;color:#517486;font-size:6px;font-weight:bold;line-height:1.1}
+	.letterhead-copy{font-weight:bold;line-height:1.15}
+	.letterhead-copy p{margin:0}
+	.letterhead-copy .ministry{font-size:12px}
+	.letterhead-copy .institution{font-size:13px}
+	.letterhead-copy .unit{font-size:12px}
+	.contact{margin-top:3px;font-size:10px;line-height:1.2}
+	.contact p{margin:0}
+	.contact .web{font-style:italic;color:#56759a}
+`;
+
+function renderLetterhead() {
+	return `<header class="letterhead">
+		<img src="${escapeHtml(polinelaLogo)}" alt="Logo Politeknik Negeri Lampung">
+		<div class="letterhead-copy">
+			<p class="ministry">KEMENTERIAN PENDIDIKAN TINGGI, SAINS<br>DAN TEKNOLOGI</p>
+			<p class="institution">POLITEKNIK NEGERI LAMPUNG</p>
+			<p class="unit">SATGAS ANTI NARKOBA</p>
+		</div>
+		<div class="contact">
+			<p>Jalan Soekarno Hatta No.10 Rajabasa, Bandar Lampung, Telepon (0721) 703995, Faksimile (0721) 787309</p>
+			<p class="web">Website : http://www.polinela.ac.id, Email : antinarkoba@polinela.ac.id</p>
+		</div>
+	</header>`;
+}
+
+function printBapLetter(documentWindow, letter) {
+	const data = letter.data_surat ?? {};
+	const documentTitle = `Berita Acara Pemeriksaan ${letter.nomor_surat}`;
+	const box = (value, className = '') => `<div class="answer-box ${className}">${escapeHtml(value)}</div>`;
+
+	documentWindow.document.write(`<!doctype html>
+		<html lang="id">
+			<head>
+				<meta charset="utf-8">
+				<title>${escapeHtml(documentTitle)}</title>
+				<style>
+					*{box-sizing:border-box}
+					@page{size:A4;margin:0}
+					body{font-family:"Times New Roman",serif;color:#111;margin:0;padding:14mm 19mm;font-size:12px;line-height:1.2}
+					.letterhead{position:relative;min-height:27mm;padding:0 12mm 3mm;text-align:center;border-bottom:3px double #111}
+					.letterhead img{position:absolute;left:0;top:0;width:19mm;height:19mm;object-fit:contain}
+					.letterhead-copy{font-weight:bold;line-height:1.15}
+					.letterhead-copy p{margin:0}
+					.letterhead-copy .ministry{font-size:12px}
+					.letterhead-copy .institution{font-size:13px}
+					.letterhead-copy .unit{font-size:12px}
+					.contact{margin-top:3px;font-size:10px;line-height:1.2}
+					.contact p{margin:0}
+					.contact .web{font-style:italic;color:#56759a}
+					.template-label{margin:13px 0 24px;font-weight:bold}
+					.document-title{text-align:center;margin:0 0 1px;font-size:12px;font-weight:normal}
+					.document-number{text-align:center;margin:0 0 24px}
+					.section{margin:0 0 12px}
+					.section-title{margin:0 0 8px}
+					.identity{margin-left:5px}
+					.identity-row{display:grid;grid-template-columns:92px 10px 1fr;margin:1px 0}
+					.identity-row .value{font-weight:normal}
+					.field-label{margin:0 0 5px 5px}
+					.answer-box{min-height:24px;margin:0 0 12px 0;padding:5px 7px;border:1px solid #111;white-space:pre-wrap;overflow-wrap:anywhere}
+					.answer-box.event{min-height:32px}
+					.answer-box.evidence{min-height:27px}
+					.answer-box.note{min-height:32px}
+					.answer-box.statement{min-height:32px}
+					.statement-intro{margin:0 0 10px 5px}
+					.signatures{display:grid;grid-template-columns:1fr 1fr;margin-top:24px;border:1px solid #111}
+					.signature-cell{position:relative;min-height:35mm;padding:7px 6px}
+					.signature-cell+ .signature-cell{border-left:1px solid #111}
+					.signature-space{height:19mm}
+					.signature-role{position:absolute;left:6px;bottom:5px}
+					@media print{body{padding:14mm 19mm}img{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+				</style>
+			</head>
+			<body>
+				${renderLetterhead()}
+
+				<br></br>
+				<h1 class="document-title">BERITA ACARA PEMERIKSAAN (BAP) INTERNAL SATGAS</h1>
+				<p class="document-number">Nomor: ${escapeHtml(letter.nomor_surat)}</p>
+
+				<section class="section">
+					<p class="section-title">I. IDENTITAS MAHASISWA</p>
+					<div class="identity">
+						<div class="identity-row"><span>- Nama</span><span>:</span><span class="value">${escapeHtml(data.nama_mahasiswa)}</span></div>
+						<div class="identity-row"><span>- NPM/Prodi</span><span>:</span><span class="value">${escapeHtml(data.npm_prodi)}</span></div>
+						<div class="identity-row"><span>- Kategori Temuan</span><span>:</span><span class="value"><strong>${escapeHtml(data.kategori_temuan)}</strong> (Ringan / Sedang / Berat)*</span></div>
+					</div>
+				</section>
+
+				<section class="section">
+					<p class="section-title">II. HASIL PEMERIKSAAN</p>
+					<p class="field-label">- Waktu/Tempat Kejadian :</p>
+					${box(data.waktu_tempat_kejadian, 'event')}
+					<p class="field-label">- Barang Bukti (jika ada) :</p>
+					${box(data.barang_bukti || '-', 'evidence')}
+					<p class="field-label">- Keterangan Singkat:</p>
+					${box(data.keterangan_singkat, 'note')}
+				</section>
+
+				<section class="section">
+					<p class="section-title">III. PERNYATAAN</p>
+					<p class="statement-intro">Terperiksa mengakui/menjelaskan bahwa...</p>
+					${box(data.pernyataan, 'statement')}
+				</section>
+
+				<div class="signatures">
+					<div class="signature-cell">
+						<span>Tanda Tangan</span>
+						<div class="signature-space"></div>
+						<span class="signature-role">(Mahasiswa)</span>
+					</div>
+					<div class="signature-cell">
+						<span>Mengetahui,</span>
+						<div class="signature-space"></div>
+						<span class="signature-role">(Pemeriksa/Bidang Organisasi)</span>
+					</div>
+				</div>
+				<script>window.onload=()=>window.print()</script>
+			</body>
+		</html>`);
+	documentWindow.document.close();
+	return true;
+}
+
+function printWajibLaporLetter(documentWindow, letter) {
+	const data = letter.data_surat ?? {};
+	const documentTitle = `Surat Pernyataan Wajib Lapor ${letter.nomor_surat}`;
+
+	documentWindow.document.write(`<!doctype html>
+		<html lang="id">
+			<head>
+				<meta charset="utf-8">
+				<title>${escapeHtml(documentTitle)}</title>
+				<style>
+					*{box-sizing:border-box}
+					@page{size:A4;margin:0}
+					body{font-family:"Times New Roman",serif;color:#111;margin:0;padding:14mm 19mm;font-size:12px;line-height:1.35}
+					${LETTERHEAD_STYLES}
+					.template-label{margin:10px 0 24px;font-weight:bold}
+					.document-title{text-align:center;margin:0 0 22px;font-size:12px;font-weight:normal}
+					.statement{margin:0 0 9px}
+					.identity{margin:0 0 12px 12px}
+					.commitments{margin:0 0 14px;padding-left:22px}
+					.commitments li{padding-left:2px;margin:2px 0}
+					.closing{margin:0}
+					.signatures{display:grid;grid-template-columns:1fr 1fr;margin-top:30px;border:1px solid #111}
+					.signature-cell{position:relative;min-height:35mm;padding:7px 6px}
+					.signature-cell+.signature-cell{border-left:1px solid #111}
+					.signature-space{height:19mm}
+					.signature-role{position:absolute;left:6px;bottom:5px}
+					@media print{body{padding:14mm 19mm}img{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+				</style>
+			</head>
+			<body>
+				${renderLetterhead()}
+
+				<br></br>
+				<h1 class="document-title">SURAT PERNYATAAN &amp; KOMITMEN WAJIB LAPOR (KATEGORI RINGAN)</h1>
+				<p class="statement">Saya yang bertanda tangan di bawah ini berjanji untuk:</p>
+				<ol class="commitments">
+					<li>Wajib Lapor: Hadir di sekretariat Satgas setiap hari <strong>${escapeHtml(data.hari_wajib_lapor)}</strong> pukul <strong>${escapeHtml(data.waktu_wajib_lapor)}</strong>.</li>
+					<li>Kegiatan Positif: Mengikuti program olahraga rutin di bawah pengawasan Satgas.</li>
+					<li>Bebas Narkoba: Bersedia dilakukan tes urine sewaktu-waktu tanpa pemberitahuan.</li>
+				</ol>
+				<p class="closing">Apabila saya melanggar salah satu poin di atas, saya bersedia status pelanggaran saya ditingkatkan menjadi Kategori Sedang (Skorsing).</p>
+				<div class="signatures">
+					<div class="signature-cell">
+						<span>Tanda Tangan</span>
+						<div class="signature-space"></div>
+						<span class="signature-role">(${escapeHtml(data.nama_mahasiswa)})</span>
+					</div>
+					<div class="signature-cell">
+						<span>Mengetahui,</span>
+						<div class="signature-space"></div>
+						<span class="signature-role">(Ketua Satgas)</span>
+					</div>
+				</div>
+				<script>window.onload=()=>window.print()</script>
+			</body>
+		</html>`);
+	documentWindow.document.close();
+	return true;
+}
+
 export function printCaseLetter(letter) {
 	const documentWindow = window.open('', '_blank');
 	if (!documentWindow) return false;
 
 	const type = getCaseLetterType(letter.jenis_surat);
+	if (letter.jenis_surat === 'surat_berita_acara_pemeriksaan') {
+		return printBapLetter(documentWindow, letter);
+	}
+	if (letter.jenis_surat === 'surat_pernyataan_wajib_lapor') {
+		return printWajibLaporLetter(documentWindow, letter);
+	}
+
 	const details = getCaseLetterFields(letter.jenis_surat)
 		.filter((field) => field.name !== 'isi_surat' && letter.data_surat?.[field.name])
 		.map((field) => [field.label, letter.data_surat?.[field.name]]);
@@ -36,24 +231,22 @@ export function printCaseLetter(letter) {
 				<title>${escapeHtml(documentTitle)}</title>
 				<style>
 					*{box-sizing:border-box}
-					body{font-family:Arial,sans-serif;color:#1e293b;margin:0;padding:24mm;line-height:1.6}
-					header{text-align:center;border-bottom:3px double #0B3C65;padding-bottom:16px;margin-bottom:26px}
-					header h1{color:#0B3C65;font-size:19px;margin:0}
-					header p{margin:4px 0 0;font-size:12px}
-					h2{text-align:center;font-size:16px;text-transform:uppercase;margin:0 0 4px}
-					.number{text-align:center;margin:0 0 24px;font-size:13px}
+					@page{size:A4;margin:0}
+					body{font-family:"Times New Roman",serif;color:#111;margin:0;padding:14mm 19mm;font-size:12px;line-height:1.35}
+					${LETTERHEAD_STYLES}
+					h2{text-align:center;font-size:12px;font-weight:normal;text-transform:uppercase;margin:0 0 4px}
+					.number{text-align:center;margin:0 0 24px;font-size:12px}
 					table{width:100%;border-collapse:collapse;margin:18px 0}
 					td{padding:7px 9px;vertical-align:top}
-					td:first-child{width:32%;font-weight:bold;color:#475569}
+					td:first-child{width:32%;font-weight:bold}
 					.content{white-space:normal;margin-top:22px}
 					.signature{margin:42px 0 0 auto;width:42%;text-align:center}
 					.signature .space{height:74px}
-					@page{size:A4;margin:0}
-					@media print{body{padding:24mm}}
+					@media print{body{padding:14mm 19mm}img{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 				</style>
 			</head>
 			<body>
-				<header><h1>SIPANELA</h1><p>Sistem Informasi Pelaporan POLINELA</p></header>
+				${renderLetterhead()}
 				<h2>${escapeHtml(type.label)}</h2>
 				<p class="number">Nomor: ${escapeHtml(letter.nomor_surat)}</p>
 				<p>Lampung, ${escapeHtml(formatDate(letter.tanggal_surat))}</p>

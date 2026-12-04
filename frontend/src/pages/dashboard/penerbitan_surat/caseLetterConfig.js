@@ -1,4 +1,4 @@
-export const MAX_CASE_LETTERS_PER_REPORT = 5;
+export const MAX_CASE_LETTERS_PER_REPORT = 6;
 
 export const CASE_LETTER_TYPES = [
 	{
@@ -47,10 +47,25 @@ export const CASE_LETTER_TYPES = [
 		label: 'Surat Berita Acara Pemeriksaan',
 		description: 'Dokumen pencatatan pemeriksaan, termasuk waktu, tempat, dan uraian pemeriksaan.',
 		fields: [
-			{ name: 'tanggal_agenda', label: 'Tanggal Pemeriksaan', type: 'date', required: true },
-			{ name: 'waktu_agenda', label: 'Waktu Pemeriksaan', type: 'time', required: true },
-			{ name: 'lokasi_agenda', label: 'Lokasi Pemeriksaan', type: 'text', required: true },
-			{ name: 'uraian_pemeriksaan', label: 'Uraian Pemeriksaan', type: 'textarea', required: true },
+			{ name: 'nomor_surat', label: 'Nomor Surat BAP', type: 'text', required: true, placeholder: 'Contoh: 0001/BAP/SATGAS-AN/2026' },
+			{ name: 'nama_mahasiswa', label: 'Nama', type: 'text', required: true },
+			{ name: 'npm_prodi', label: 'NPM / Prodi', type: 'text', required: true },
+			{ name: 'kategori_temuan', label: 'Kategori Temuan', type: 'select', required: true, options: ['Ringan', 'Sedang', 'Berat'] },
+			{ name: 'waktu_tempat_kejadian', label: 'Waktu / Tempat Kejadian', type: 'textarea', required: true },
+			{ name: 'barang_bukti', label: 'Barang Bukti (jika ada)', type: 'textarea' },
+			{ name: 'keterangan_singkat', label: 'Keterangan Singkat', type: 'textarea', required: true },
+			{ name: 'pernyataan', label: 'Pernyataan Terperiksa', type: 'textarea', required: true },
+		],
+	},
+	{
+		value: 'surat_pernyataan_wajib_lapor',
+		label: 'Surat Pernyataan Wajib Lapor',
+		description: 'Komitmen mahasiswa kategori ringan untuk wajib lapor, mengikuti kegiatan positif, dan bebas narkoba.',
+		fields: [
+			{ name: 'nama_mahasiswa', label: 'Nama Mahasiswa', type: 'text', required: true },
+			{ name: 'npm_prodi', label: 'NPM / Program Studi', type: 'text', required: true },
+			{ name: 'hari_wajib_lapor', label: 'Hari Wajib Lapor', type: 'text', required: true, placeholder: 'Contoh: Senin dan Kamis' },
+			{ name: 'waktu_wajib_lapor', label: 'Waktu Wajib Lapor', type: 'time', required: true },
 		],
 	},
 ];
@@ -59,10 +74,7 @@ export const COMMON_LETTER_FIELDS = [
 	{ name: 'pihak_terkait', label: 'Nama Pihak yang Dituju / Diperiksa', type: 'text', required: true },
 	{ name: 'identitas_pihak', label: 'NIM / NIP / Identitas', type: 'text' },
 	{ name: 'jabatan_pihak', label: 'Program Studi / Jabatan', type: 'text' },
-	{ name: 'perihal', label: 'Perihal', type: 'text' },
 	{ name: 'isi_surat', label: 'Isi Surat / Catatan', type: 'textarea', required: true },
-	{ name: 'penandatangan', label: 'Nama Penandatangan', type: 'text', required: true },
-	{ name: 'jabatan_penandatangan', label: 'Jabatan Penandatangan', type: 'text', required: true },
 ];
 
 export function getCaseLetterType(value) {
@@ -70,5 +82,12 @@ export function getCaseLetterType(value) {
 }
 
 export function getCaseLetterFields(type) {
+	if (
+		type === 'surat_berita_acara_pemeriksaan'
+		|| type === 'surat_pernyataan_wajib_lapor'
+	) {
+		return getCaseLetterType(type).fields;
+	}
+
 	return [...COMMON_LETTER_FIELDS, ...getCaseLetterType(type).fields];
 }

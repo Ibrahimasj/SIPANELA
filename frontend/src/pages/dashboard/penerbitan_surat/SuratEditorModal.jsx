@@ -29,6 +29,7 @@ function Field({ field, value, error, onChange }) {
 		name: field.name,
 		required: Boolean(field.required),
 		value: value ?? '',
+		placeholder: field.placeholder,
 		onChange: (event) => onChange(field.name, event.target.value),
 		className: inputClass,
 		'aria-invalid': Boolean(error),
@@ -43,7 +44,7 @@ function Field({ field, value, error, onChange }) {
 				<textarea {...commonProps} rows={3} />
 			) : field.type === 'select' ? (
 				<select {...commonProps}>
-					<option value="">Pilih tingkat peringatan</option>
+					<option value="">Pilih {field.label.toLocaleLowerCase('id-ID')}</option>
 					{field.options.map((option) => <option key={option} value={option}>{option}</option>)}
 				</select>
 			) : (
@@ -138,7 +139,12 @@ export default function SuratEditorModal({ isOpen, report, onClose }) {
 		setEditingLetter(letterToEdit);
 		setType(letterToEdit.jenis_surat);
 		setDate(letterToEdit.tanggal_surat);
-		setData(letterToEdit.data_surat ?? {});
+		setData({
+			...letterToEdit.data_surat,
+			...(letterToEdit.jenis_surat === 'surat_berita_acara_pemeriksaan'
+				? { nomor_surat: letterToEdit.data_surat?.nomor_surat || letterToEdit.nomor_surat }
+				: {}),
+		});
 		setErrors({});
 		setActiveView('form');
 	}
@@ -220,7 +226,7 @@ export default function SuratEditorModal({ isOpen, report, onClose }) {
 					<header className="flex items-start justify-between gap-4 border-b border-slate-100 bg-[#EFF5FF] px-5 py-4 sm:px-7">
 						<div className="flex items-start gap-3">
 							<span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-[#0B3C65]">
-								<Icon name="file-pen" className="text-lg" />
+								<Icon name="mail" className="text-lg" />
 							</span>
 							<div>
 								<h2 id={titleId} className="text-lg font-bold sm:text-xl">
@@ -283,9 +289,11 @@ export default function SuratEditorModal({ isOpen, report, onClose }) {
 					<form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
 						<div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-5 sm:px-7">
 							<section className="rounded-xl border border-slate-100 p-4 sm:p-5">
-								<div className="mb-4">
-									<h3 className="font-bold text-[#163B5B]">Jenis dan Identitas Surat</h3>
-									<p className="mt-1 text-xs text-slate-500">Nomor surat dibuat otomatis setelah surat disimpan.</p>
+								<div className="mb-4 flex justify-between flex-wrap">
+									<div>
+										<h3 className="font-bold text-[#163B5B]">Jenis dan Identitas Surat</h3>
+										<p className="mt-1 text-xs text-slate-500">Nomor surat dibuat otomatis setelah surat disimpan.</p>
+									</div>
 									<p className="mt-1 text-xs font-medium text-[#0B3C65]">
 										Surat untuk laporan ini: {reportLetters.length}/{MAX_CASE_LETTERS_PER_REPORT}
 									</p>
