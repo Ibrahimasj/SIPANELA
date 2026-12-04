@@ -15,7 +15,7 @@ function MemberCard({ member, leadership = false, leaders }) {
                 className="mb-2 h-19 w-19 rounded-xl border-[3px] border-white/70 object-cover shadow-sm"
             />
             <span className="mb-2 rounded-full px-2.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide bg-white/15">
-                {member.consultant ? 'Konselor / Fasilitator' : leadership ? ['Ketua', 'Wakil Ketua', 'Sekretaris'][leaders.indexOf(member)] : member.light ? 'Anggota Satgas' : 'Anggota'}
+                {member.consultant ? 'Konselor / Fasilitator' : leadership ? ['Ketua', 'Sekretaris', 'Bendahara'][leaders.indexOf(member)] : member.light ? 'Anggota Satgas' : 'Anggota'}
             </span>
             <h3 className="text-sm font-bold leading-snug">{member.name}</h3>
             <p className="mt-1 text-[10px] leading-relaxed">{member.role}</p>
