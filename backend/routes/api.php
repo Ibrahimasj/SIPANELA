@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\BeritaAcaraSidakController;
 use App\Http\Controllers\Api\KategoriArtikelController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\SurveyController;
+use App\Http\Controllers\Api\SuratKasusController;
 use App\Http\Controllers\Api\UserManagementController;
 use Illuminate\Support\Facades\Route;
 
@@ -40,6 +41,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/field-inspections/{inspection}', [BeritaAcaraSidakController::class, 'show'])->whereNumber('inspection');
     Route::put('/field-inspections/{inspection}', [BeritaAcaraSidakController::class, 'update'])->whereNumber('inspection');
     Route::delete('/field-inspections/{inspection}', [BeritaAcaraSidakController::class, 'destroy'])->whereNumber('inspection');
+    Route::get('/case-letters', [SuratKasusController::class, 'index']);
+    Route::post('/case-letters', [SuratKasusController::class, 'store']);
+    Route::get('/case-letters/{letter}', [SuratKasusController::class, 'show'])->whereNumber('letter');
+    Route::put('/case-letters/{letter}', [SuratKasusController::class, 'update'])->whereNumber('letter');
+    Route::delete('/case-letters/{letter}', [SuratKasusController::class, 'destroy'])->whereNumber('letter');
     Route::get('/my-reports', [ReportController::class, 'myLatestReport']);
     Route::get('/my-reports/evidence/{evidence}', [ReportController::class, 'showEvidence'])
         ->whereNumber('evidence')

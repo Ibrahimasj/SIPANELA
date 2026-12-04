@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import Icon from '../../../components/common/Icon';
 import DashboardLayout from '../../../components/common/DashboardLayout';
 import Toast from '../../../components/common/Toast.jsx';
+import SuratEditorModal from '../penerbitan_surat/SuratEditorModal.jsx';
 import { useAuth } from '../../../contexts/authContext.js';
 import {
 	getReportAssignees,
@@ -88,6 +89,7 @@ export default function DetailLaporanMasuk() {
 	const [isSaving, setIsSaving] = useState(false);
 	const [errorMessage, setErrorMessage] = useState('');
 	const [toast, setToast] = useState(null);
+	const [isLetterModalOpen, setIsLetterModalOpen] = useState(false);
 
 	useEffect(() => {
 		let isActive = true;
@@ -178,21 +180,33 @@ export default function DetailLaporanMasuk() {
 			) : (
 			<>
 			<header className="mb-5">
-				<button
-					type="button"
-					onClick={() => navigate('/dashboard/laporan')}
-					className="mb-3 inline-flex items-center gap-2 text-xs font-semibold text-[#0B3C65] hover:underline"
-				>
-					<Icon name="arrow-left-outline" />
-					Kembali ke Laporan Masuk
-				</button>
-				<h2 className="text-2xl font-bold tracking-tight text-[#0B3C65]">
-					Edit Data Laporan Masuk
-				</h2>
-				<p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-500">
-					Perbarui dan sesuaikan rincian informasi laporan dugaan tindak penyalahgunaan atau
-					peredaran di lingkungan kampus POLINELA.
-				</p>
+				<div className="flex items-center justify-between">
+					<div>
+						<button
+							type="button"
+							onClick={() => navigate('/dashboard/laporan')}
+							className="mb-3 inline-flex items-center gap-2 text-xs font-semibold text-[#0B3C65] hover:underline"
+						>
+							<Icon name="arrow-left-outline" />
+							Kembali ke Laporan Masuk
+						</button>
+						<h2 className="text-2xl font-bold tracking-tight text-[#0B3C65]">
+							Edit Data Laporan Masuk
+						</h2>
+						<p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-500">
+							Perbarui dan sesuaikan rincian informasi laporan dugaan tindak penyalahgunaan atau
+							peredaran di lingkungan kampus POLINELA.
+						</p>
+					</div>
+					<button
+						type="button"
+						onClick={() => setIsLetterModalOpen(true)}
+						className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[#0B3C65] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#082F50]"
+					>
+						<Icon name="file-pen" />
+						Penerbitan Surat
+					</button>
+				</div>
 			</header>
 			<form onSubmit={handleSubmit} className="w-full">
 			<div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(280px,1fr)]">
@@ -360,6 +374,12 @@ export default function DetailLaporanMasuk() {
 			</form>
 		</>
 		)}
+		<SuratEditorModal
+			key={isLetterModalOpen ? reportKey : 'closed'}
+			isOpen={isLetterModalOpen && Boolean(report)}
+			report={report}
+			onClose={() => setIsLetterModalOpen(false)}
+		/>
 		<Toast
 			isOpen={Boolean(toast)}
 			type={toast?.type}

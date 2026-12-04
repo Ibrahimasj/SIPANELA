@@ -62,4 +62,9 @@ class Laporan extends Model
         return $this->hasOne(Survey::class, 'id_laporan', 'id_laporan')
             ->latestOfMany('tanggal_pengisian');
     }
+
+    public function suratKasus(): HasMany
+    {
+        return $this->hasMany(SuratKasus::class, 'id_laporan', 'id_laporan');
+    }
 }
