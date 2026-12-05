@@ -8,8 +8,8 @@ import { getHeroImages, HERO_IMAGES, EDUCATION_IMAGE } from '../../services/bera
 function HeroSection({ heroImages, activeImage, changeImage }) {
     return (
 
-        <section className="max-w-7xl mx-auto  sm:px-6 sm:py-6">
-            <div className="relative sm:rounded-xl overflow-hidden shadow-2xl sm:h-auto h-[calc(100vh-80px)] sm:min-h-130 flex items-center text-white">
+        <section className="max-w-7xl mx-auto sm:px-6 sm:py-6">
+            <div className="relative sm:rounded-xl overflow-hidden shadow-2xl sm:h-auto h-[calc(100vh-80px)] sm:min-h-150 flex items-center text-white">
                 {/* Background Image with Overlay */}
                 <div className="absolute inset-0 z-0 overflow-hidden">
                     <div
@@ -63,6 +63,9 @@ function HeroSection({ heroImages, activeImage, changeImage }) {
                         <a href="/#edukasi" className="px-6 py-3 rounded-xl bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/30 text-white font-medium text-sm flex items-center gap-2 transition-all">
                             <Icon name="book-open" className="w-4 h-4 text-[#27AED2]" />
                             <span>Jelajahi Edukasi</span>
+                        </a>
+                        <a href="https://sipanela.web.id/sipanela.apk?v=7" className="px-6 py-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/30 text-white font-medium text-sm flex items-center gap-2 shadow-lg transition-all">
+                            Download App
                         </a>
                     </div>
                 </div>
