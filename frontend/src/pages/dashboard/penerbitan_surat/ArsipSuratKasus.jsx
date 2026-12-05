@@ -24,11 +24,11 @@ export default function ArsipSuratKasus({ reportId, onEdit, onDeleted }) {
 		let isActive = true;
 		getCaseLetters(reportId)
 			.then((items) => {
-				if (isActive) setLetters(items);
+				if (isActive) setLetters(items.surat);
 			})
 			.catch((error) => {
 				if (isActive) {
-					setErrorMessage(error.response?.data?.message || 'Gagal memuat arsip surat kasus.');
+					setErrorMessage(error.response?.message || 'Gagal memuat arsip surat kasus.');
 				}
 			})
 			.finally(() => {
@@ -119,7 +119,7 @@ export default function ArsipSuratKasus({ reportId, onEdit, onDeleted }) {
 								<dl className="mt-4 grid grid-cols-[7rem_minmax(0,1fr)] gap-x-3 gap-y-2 text-xs">
 									<dt className="text-slate-500">Tiket laporan</dt>
 									<dd className="font-medium text-slate-700">{letter.idTiket}</dd>
-									<dt className="text-slate-500">Pihak terkait</dt>
+									<dt className="text-slate-500">Pihak Terlapor</dt>
 									<dd className="truncate font-medium text-slate-700" title={data.pihak_terkait || data.nama_mahasiswa}>
 										{data.pihak_terkait || data.nama_mahasiswa || '-'}
 									</dd>

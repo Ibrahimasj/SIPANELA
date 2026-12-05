@@ -99,9 +99,9 @@ export default function SuratEditorModal({ isOpen, report, onClose }) {
 		getCaseLetters(reportId)
 			.then((items) => {
 				if (!isActive) return;
-				setIssuedLetters(items);
+				setIssuedLetters(items.surat);
 				if (!editingLetter) {
-					const usedTypes = new Set(items.map((letter) => letter.jenis_surat));
+					const usedTypes = new Set(items.surat.map((letter) => letter.jenis_surat));
 					setType((current) => usedTypes.has(current)
 						? CASE_LETTER_TYPES.find((item) => !usedTypes.has(item.value))?.value ?? current
 						: current);
@@ -141,7 +141,7 @@ export default function SuratEditorModal({ isOpen, report, onClose }) {
 		setDate(letterToEdit.tanggal_surat);
 		setData({
 			...letterToEdit.data_surat,
-			...(letterToEdit.jenis_surat === 'surat_berita_acara_pemeriksaan'
+			...((letterToEdit.jenis_surat === 'surat_berita_acara_pemeriksaan' || letterToEdit.jenis_surat === 'surat_pernyataan_wajib_lapor')
 				? { nomor_surat: letterToEdit.data_surat?.nomor_surat || letterToEdit.nomor_surat }
 				: {}),
 		});
@@ -176,16 +176,14 @@ export default function SuratEditorModal({ isOpen, report, onClose }) {
 				savedLetter = await createCaseLetter(payload);
 			}
 			setIssuedLetters((current) => isEditing
-				? current.map((letter) => letter.id_surat === savedLetter.id_surat ? savedLetter : letter)
-				: [...current, savedLetter]);
+				? current.map((letter) => letter.id_surat === savedLetter.surat.id_surat ? savedLetter.surat : letter)
+				: [...current, savedLetter.surat]);
 			resetForm();
 			setActiveView('archive');
 			setToast({
 				type: 'success',
 				title: isEditing ? 'Surat diperbarui' : 'Surat berhasil diterbitkan',
-				message: isEditing
-					? 'Perubahan surat berhasil disimpan.'
-					: 'Surat sudah tersimpan di Arsip Surat Kasus.',
+				message: savedLetter?.message,
 			});
 		} catch (error) {
 			const validationErrors = error.response?.data?.data?.errors;
@@ -253,11 +251,10 @@ export default function SuratEditorModal({ isOpen, report, onClose }) {
 							type="button"
 							onClick={() => setActiveView('form')}
 							aria-current={!isArchiveVisible ? 'page' : undefined}
-							className={`rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
-								!isArchiveVisible
+							className={`rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${!isArchiveVisible
 									? 'bg-[#0B3C65] text-white'
 									: 'text-slate-600 hover:bg-[#EFF5FF] hover:text-[#0B3C65]'
-							}`}
+								}`}
 						>
 							Penerbitan Surat
 						</button>
@@ -265,11 +262,10 @@ export default function SuratEditorModal({ isOpen, report, onClose }) {
 							type="button"
 							onClick={() => setActiveView('archive')}
 							aria-current={isArchiveVisible ? 'page' : undefined}
-							className={`rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
-								isArchiveVisible
+							className={`rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${isArchiveVisible
 									? 'bg-[#0B3C65] text-white'
 									: 'text-slate-600 hover:bg-[#EFF5FF] hover:text-[#0B3C65]'
-							}`}
+								}`}
 						>
 							Arsip Surat Kasus ({reportLetters.length})
 						</button>
@@ -286,146 +282,151 @@ export default function SuratEditorModal({ isOpen, report, onClose }) {
 							/>
 						</div>
 					) : (
-					<form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-						<div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-5 sm:px-7">
-							<section className="rounded-xl border border-slate-100 p-4 sm:p-5">
-								<div className="mb-4 flex justify-between flex-wrap">
-									<div>
-										<h3 className="font-bold text-[#163B5B]">Jenis dan Identitas Surat</h3>
-										<p className="mt-1 text-xs text-slate-500">Nomor surat dibuat otomatis setelah surat disimpan.</p>
-									</div>
-									<p className="mt-1 text-xs font-medium text-[#0B3C65]">
-										Surat untuk laporan ini: {reportLetters.length}/{MAX_CASE_LETTERS_PER_REPORT}
-									</p>
-								</div>
-								<div className="grid gap-4 sm:grid-cols-2">
-									<fieldset className="sm:col-span-2">
-										<legend className="mb-2 text-sm font-semibold text-[#163B5B]">Pilih Jenis Surat</legend>
-										<div className="grid gap-3 md:grid-cols-2">
-											{CASE_LETTER_TYPES.map((item) => {
-												const isAlreadyIssued = issuedTypes.has(item.value)
-													&& item.value !== editingLetter?.jenis_surat;
-												const availabilityUnknown = isAvailabilityLoading || Boolean(availabilityError);
-
-												return (
-													<label
-														key={item.value}
-														className={`flex items-start gap-3 rounded-xl border p-3 transition-colors ${
-															type === item.value
-																? 'border-[#0B3C65] bg-[#EFF5FF]'
-																: 'border-slate-200 bg-white hover:border-sky-200 hover:bg-slate-50'
-														}`}
-													>
-														<input
-															type="radio"
-															name="jenis_surat"
-															value={item.value}
-															checked={type === item.value}
-															disabled={
-																isAlreadyIssued
-																|| (availabilityUnknown && (!isEditing || item.value !== type))
-															}
-															onChange={() => {
-																setType(item.value);
-																setErrors((current) => ({ ...current, jenis_surat: undefined }));
-															}}
-															className="mt-1 h-4 w-4 shrink-0 accent-[#0B3C65] disabled:cursor-not-allowed"
-														/>
-														<span className={isAlreadyIssued ? 'opacity-50' : ''}>
-															<span className="block text-sm font-semibold text-[#163B5B]">{item.label}</span>
-															<span className="mt-1 block text-xs leading-relaxed text-slate-500">{item.description}</span>
-															{isAlreadyIssued && (
-																<span className="mt-1 block text-[11px] font-semibold text-amber-700">Sudah diterbitkan</span>
-															)}
-														</span>
-													</label>
-												);
-											})}
-										</div>
-										{errors.jenis_surat && <p className="mt-2 text-xs text-rose-700" role="alert">{errors.jenis_surat}</p>}
-										{isAvailabilityLoading && (
-											<p className="mt-2 text-xs text-slate-500" role="status">Memeriksa surat yang sudah diterbitkan...</p>
-										)}
-										{availabilityError && (
-											<div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-rose-700" role="alert">
-												<span>{availabilityError}</span>
-												<button type="button" onClick={retryAvailabilityCheck} className="font-semibold underline">Coba lagi</button>
+						<form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+							<div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-5 sm:px-7">
+								
+								{/* Pilihan template surat tidak muncul jika proses edit */}
+								{!isEditing && (
+									<section className="rounded-xl border border-slate-100 p-4 sm:p-5">
+										<div className="mb-4 flex justify-between flex-wrap">
+											<div>
+												<h3 className="font-bold text-[#163B5B]">Jenis dan Identitas Surat</h3>
+												<p className="mt-1 text-xs text-slate-500">Nomor surat dibuat otomatis setelah surat disimpan.</p>
 											</div>
-										)}
-										{!isEditing && isReportAtLimit && !isAvailabilityLoading && !availabilityError && (
-											<p className="mt-2 text-xs font-semibold text-amber-700" role="status">
-												Maksimal 5 surat sudah diterbitkan. Lakukan perubahan melalui arsip surat.
+											<p className="mt-1 text-xs font-medium text-[#0B3C65]">
+												Surat untuk laporan ini: {reportLetters.length}/{MAX_CASE_LETTERS_PER_REPORT}
 											</p>
-										)}
-									</fieldset>
-									<label className="block">
-										<span className="mb-1.5 block text-sm font-semibold text-[#163B5B]">Tanggal Surat</span>
-										<input
-											required
-											type="date"
-											value={date}
-											onChange={(event) => setDate(event.target.value)}
-											className={inputClass}
-										/>
-									</label>
-									<div className="rounded-lg bg-[#EFF5FF] px-3 py-2.5 text-sm text-slate-600">
-										<span className="block text-xs font-semibold text-[#163B5B]">Laporan terkait</span>
-										<span className="mt-1 block">{reportContext?.lokasi ?? 'Laporan terhubung'}</span>
-									</div>
-								</div>
-							</section>
-
-							<section className="rounded-xl border border-slate-100 p-4 sm:p-5">
-								<div className="mb-4">
-									<h3 className="font-bold text-[#163B5B]">Informasi Surat</h3>
-									<p className="mt-1 text-xs text-slate-500">Lengkapi field bertanda * untuk menerbitkan surat.</p>
-								</div>
-								<div className="grid gap-4 sm:grid-cols-2">
-									{fields.map((field) => (
-										<div key={field.name} className={field.type === 'textarea' ? 'sm:col-span-2' : ''}>
-											<Field
-												field={field}
-												value={data[field.name]}
-												error={errors[`data_surat.${field.name}`]}
-												onChange={updateValue}
-											/>
 										</div>
-									))}
-								</div>
-							</section>
+										<div className="grid gap-4 sm:grid-cols-2">
+											<fieldset className="sm:col-span-2">
+												<legend className="mb-2 text-sm font-semibold text-[#163B5B]">Pilih Jenis Surat</legend>
+												<div className="grid gap-3 md:grid-cols-2">
+													{CASE_LETTER_TYPES.map((item) => {
+														const isAlreadyIssued = issuedTypes.has(item.value)
+															&& item.value !== editingLetter?.jenis_surat;
+														const availabilityUnknown = isAvailabilityLoading || Boolean(availabilityError);
 
-							{errors.id_laporan && <p className="text-sm text-rose-700" role="alert">{errors.id_laporan}</p>}
-						</div>
+														return (
+															<label
+																key={item.value}
+																className={`flex items-start gap-3 rounded-xl border p-3 transition-colors ${type === item.value
+																		? 'border-[#0B3C65] bg-[#EFF5FF]'
+																		: 'border-slate-200 bg-white hover:border-sky-200 hover:bg-slate-50'
+																	}`}
+															>
+																<input
+																	type="radio"
+																	name="jenis_surat"
+																	value={item.value}
+																	checked={type === item.value}
+																	disabled={
+																		isAlreadyIssued
+																		|| (availabilityUnknown && (!isEditing || item.value !== type))
+																	}
+																	onChange={() => {
+																		setType(item.value);
+																		setErrors((current) => ({ ...current, jenis_surat: undefined }));
+																	}}
+																	className="mt-1 h-4 w-4 shrink-0 accent-[#0B3C65] disabled:cursor-not-allowed"
+																/>
+																<span className={isAlreadyIssued ? 'opacity-50' : ''}>
+																	<span className="block text-sm font-semibold text-[#163B5B]">{item.label}</span>
+																	<span className="mt-1 block text-xs leading-relaxed text-slate-500">{item.description}</span>
+																	{isAlreadyIssued && (
+																		<span className="mt-1 block text-[11px] font-semibold text-amber-700">Sudah diterbitkan</span>
+																	)}
+																</span>
+															</label>
+														);
+													})}
+												</div>
+												{errors.jenis_surat && <p className="mt-2 text-xs text-rose-700" role="alert">{errors.jenis_surat}</p>}
+												{isAvailabilityLoading && (
+													<p className="mt-2 text-xs text-slate-500" role="status">Memeriksa surat yang sudah diterbitkan...</p>
+												)}
+												{availabilityError && (
+													<div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-rose-700" role="alert">
+														<span>{availabilityError}</span>
+														<button type="button" onClick={retryAvailabilityCheck} className="font-semibold underline">Coba lagi</button>
+													</div>
+												)}
+												{!isEditing && isReportAtLimit && !isAvailabilityLoading && !availabilityError && (
+													<p className="mt-2 text-xs font-semibold text-amber-700" role="status">
+														Maksimal 5 surat sudah diterbitkan. Lakukan perubahan melalui arsip surat.
+													</p>
+												)}
+											</fieldset>
+										</div>
+									</section>
+								)}
 
-						<footer className="flex flex-col-reverse gap-2 border-t border-slate-100 bg-white px-5 py-4 sm:flex-row sm:justify-end sm:px-7">
-							<button
-								type="button"
-								onClick={() => {
-									if (isEditing) {
-										resetForm();
-										setActiveView('archive');
-									} else {
-										onClose();
+								<section className="rounded-xl border border-slate-100 p-4 sm:p-5">
+									<div className="mb-4">
+										<h3 className="font-bold text-[#163B5B]">Informasi Surat</h3>
+										<p className="mt-1 text-xs text-slate-500">Lengkapi field bertanda * untuk menerbitkan surat.</p>
+									</div>
+									<div className="mb-5">
+										<div className="rounded-lg bg-[#EFF5FF] px-3 py-2.5 text-sm text-slate-600">
+											<span className="block text-xs font-semibold text-[#163B5B]">Laporan terkait</span>
+											<span className="mt-1 block">{reportContext?.lokasi ?? 'Laporan terhubung'}</span>
+										</div>
+									</div>
+									<div className="grid gap-4 sm:grid-cols-2">
+										<label className="block">
+											<span className="mb-1.5 block text-sm font-semibold text-[#163B5B]">Tanggal Surat</span>
+											<input
+												required
+												type="date"
+												value={date}
+												onChange={(event) => setDate(event.target.value)}
+												className={inputClass}
+											/>
+										</label>
+										{fields.map((field) => (
+											<div key={field.name} className={field.type === 'textarea' ? 'sm:col-span-2' : ''}>
+												<Field
+													field={field}
+													value={data[field.name]}
+													error={errors[`data_surat.${field.name}`]}
+													onChange={updateValue}
+												/>
+											</div>
+										))}
+									</div>
+								</section>
+
+								{errors.id_laporan && <p className="text-sm text-rose-700" role="alert">{errors.id_laporan}</p>}
+							</div>
+
+							<footer className="flex flex-col-reverse gap-2 border-t border-slate-100 bg-white px-5 py-4 sm:flex-row sm:justify-end sm:px-7">
+								<button
+									type="button"
+									onClick={() => {
+										if (isEditing) {
+											resetForm();
+											setActiveView('archive');
+										} else {
+											onClose();
+										}
+									}}
+									disabled={isSaving}
+									className="rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+								>
+									{isEditing ? 'Kembali ke Arsip' : 'Batal'}
+								</button>
+								<button
+									type="submit"
+									disabled={
+										isSaving
+										|| (!isEditing && (isAvailabilityLoading || Boolean(availabilityError) || isReportAtLimit))
 									}
-								}}
-								disabled={isSaving}
-								className="rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50"
-							>
-								{isEditing ? 'Kembali ke Arsip' : 'Batal'}
-							</button>
-							<button
-								type="submit"
-								disabled={
-									isSaving
-									|| (!isEditing && (isAvailabilityLoading || Boolean(availabilityError) || isReportAtLimit))
-								}
-								className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#0B3C65] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#082F50] disabled:cursor-not-allowed disabled:opacity-60"
-							>
-								<Icon name="file-check" />
-								{isSaving ? 'Menyimpan...' : isEditing ? 'Simpan Perubahan' : `Terbitkan ${currentType.label}`}
-							</button>
-						</footer>
-					</form>
+									className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#0B3C65] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#082F50] disabled:cursor-not-allowed disabled:opacity-60"
+								>
+									<Icon name="file-check" />
+									{isSaving ? 'Menyimpan...' : isEditing ? 'Simpan Perubahan' : `Terbitkan ${currentType.label}`}
+								</button>
+							</footer>
+						</form>
 					)}
 				</div>
 				<Toast

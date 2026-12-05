@@ -62,6 +62,7 @@ export const CASE_LETTER_TYPES = [
 		label: 'Surat Pernyataan Wajib Lapor',
 		description: 'Komitmen mahasiswa kategori ringan untuk wajib lapor, mengikuti kegiatan positif, dan bebas narkoba.',
 		fields: [
+			{ name: 'nomor_surat', label: 'Nomor Surat Pernyataan', type: 'text', required: true, placeholder: 'Contoh: 0001/SPWL/SATGAS-AN/2026' },
 			{ name: 'nama_mahasiswa', label: 'Nama Mahasiswa', type: 'text', required: true },
 			{ name: 'npm_prodi', label: 'NPM / Program Studi', type: 'text', required: true },
 			{ name: 'hari_wajib_lapor', label: 'Hari Wajib Lapor', type: 'text', required: true, placeholder: 'Contoh: Senin dan Kamis' },

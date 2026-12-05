@@ -1,4 +1,5 @@
-import polinelaLogo from '../../../assets/logo_polinela.svg';
+import polinelaLogo from '../../../assets/logo_polinela.jpg';
+import sipanelaLogo from '../../../assets/logo_sipanela.png';
 import { getCaseLetterFields, getCaseLetterType } from './caseLetterConfig.js';
 
 function escapeHtml(value) {
@@ -19,14 +20,16 @@ function formatDate(value) {
 }
 
 const LETTERHEAD_STYLES = `
-	.letterhead{position:relative;min-height:27mm;padding:0 21mm 3mm;text-align:center;border-bottom:3px double #111}
-	.letterhead img{position:absolute;left:0;top:0;width:19mm;height:19mm;object-fit:contain}
+	.letterhead {position:relative;min-height:27mm;padding:14mm 14mm 0mm 14mm;text-align:center;}
+	.header-border{border-bottom:3px double #111; padding-bottom:5mm;}
+	.letterhead .logo-polinela{position:absolute;left:15mm;top:10mm;width:30mm;height:30mm;object-fit:contain}
+	.letterhead .logo-sipanela{position:absolute;right:15mm;top:10mm;width:30mm;height:30mm;object-fit:contain}
 	.satgas-seal{position:absolute;right:0;top:0;width:18mm;height:18mm;border:1px solid #6b8795;border-radius:50%;display:flex;align-items:center;justify-content:center;text-align:center;padding:2mm;color:#517486;font-size:6px;font-weight:bold;line-height:1.1}
 	.letterhead-copy{font-weight:bold;line-height:1.15}
 	.letterhead-copy p{margin:0}
-	.letterhead-copy .ministry{font-size:12px}
-	.letterhead-copy .institution{font-size:13px}
-	.letterhead-copy .unit{font-size:12px}
+	.letterhead-copy .ministry{font-size:14px}
+	.letterhead-copy .institution{font-size:14px}
+	.letterhead-copy .unit{font-size:14px}
 	.contact{margin-top:3px;font-size:10px;line-height:1.2}
 	.contact p{margin:0}
 	.contact .web{font-style:italic;color:#56759a}
@@ -34,15 +37,18 @@ const LETTERHEAD_STYLES = `
 
 function renderLetterhead() {
 	return `<header class="letterhead">
-		<img src="${escapeHtml(polinelaLogo)}" alt="Logo Politeknik Negeri Lampung">
-		<div class="letterhead-copy">
-			<p class="ministry">KEMENTERIAN PENDIDIKAN TINGGI, SAINS<br>DAN TEKNOLOGI</p>
-			<p class="institution">POLITEKNIK NEGERI LAMPUNG</p>
-			<p class="unit">SATGAS ANTI NARKOBA</p>
-		</div>
-		<div class="contact">
-			<p>Jalan Soekarno Hatta No.10 Rajabasa, Bandar Lampung, Telepon (0721) 703995, Faksimile (0721) 787309</p>
-			<p class="web">Website : http://www.polinela.ac.id, Email : antinarkoba@polinela.ac.id</p>
+		<div class="header-border">
+			<img class="logo-polinela" src="${escapeHtml(polinelaLogo)}" alt="Logo Politeknik Negeri Lampung">
+			<div class="letterhead-copy text-sm">
+				<p class="ministry">KEMENTERIAN PENDIDIKAN TINGGI, SAINS<br>DAN TEKNOLOGI</p>
+				<p class="institution">POLITEKNIK NEGERI LAMPUNG</p>
+				<p class="unit">SATGAS ANTI NARKOBA</p>
+			</div>
+			<div class="contact">
+				<p>Jalan Soekarno Hatta No.10 Rajabasa, Bandar Lampung, Telepon (0721) 703995, Faksimile (0721) 787309</p>
+				<p class="web">Website : http://www.polinela.ac.id, Email : antinarkoba@polinela.ac.id</p>
+			</div>
+			<img class="logo-sipanela" src="${escapeHtml(sipanelaLogo)}" alt="Logo SiPanela">
 		</div>
 	</header>`;
 }
@@ -60,14 +66,9 @@ function printBapLetter(documentWindow, letter) {
 				<style>
 					*{box-sizing:border-box}
 					@page{size:A4;margin:0}
-					body{font-family:"Times New Roman",serif;color:#111;margin:0;padding:14mm 19mm;font-size:12px;line-height:1.2}
-					.letterhead{position:relative;min-height:27mm;padding:0 12mm 3mm;text-align:center;border-bottom:3px double #111}
-					.letterhead img{position:absolute;left:0;top:0;width:19mm;height:19mm;object-fit:contain}
-					.letterhead-copy{font-weight:bold;line-height:1.15}
-					.letterhead-copy p{margin:0}
-					.letterhead-copy .ministry{font-size:12px}
-					.letterhead-copy .institution{font-size:13px}
-					.letterhead-copy .unit{font-size:12px}
+					body{font-family:"Times New Roman",serif;color:#111;margin:0;font-size:12px;line-height:1.2}
+					${LETTERHEAD_STYLES}
+					.body{padding:10mm 25mm}
 					.contact{margin-top:3px;font-size:10px;line-height:1.2}
 					.contact p{margin:0}
 					.contact .web{font-style:italic;color:#56759a}
@@ -91,13 +92,13 @@ function printBapLetter(documentWindow, letter) {
 					.signature-cell+ .signature-cell{border-left:1px solid #111}
 					.signature-space{height:19mm}
 					.signature-role{position:absolute;left:6px;bottom:5px}
-					@media print{body{padding:14mm 19mm}img{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+					@media print{.body{padding:10mm 25mm}img{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 				</style>
 			</head>
 			<body>
 				${renderLetterhead()}
 
-				<br></br>
+				<section class="body">
 				<h1 class="document-title">BERITA ACARA PEMERIKSAAN (BAP) INTERNAL SATGAS</h1>
 				<p class="document-number">Nomor: ${escapeHtml(letter.nomor_surat)}</p>
 
@@ -139,6 +140,7 @@ function printBapLetter(documentWindow, letter) {
 					</div>
 				</div>
 				<script>window.onload=()=>window.print()</script>
+				</section>
 			</body>
 		</html>`);
 	documentWindow.document.close();
@@ -157,7 +159,8 @@ function printWajibLaporLetter(documentWindow, letter) {
 				<style>
 					*{box-sizing:border-box}
 					@page{size:A4;margin:0}
-					body{font-family:"Times New Roman",serif;color:#111;margin:0;padding:14mm 19mm;font-size:12px;line-height:1.35}
+					body{font-family:"Times New Roman",serif;color:#111;margin:0;font-size:12px;line-height:1.35}
+					.body{padding:10mm 25mm;}
 					${LETTERHEAD_STYLES}
 					.template-label{margin:10px 0 24px;font-weight:bold}
 					.document-title{text-align:center;margin:0 0 22px;font-size:12px;font-weight:normal}
@@ -171,13 +174,13 @@ function printWajibLaporLetter(documentWindow, letter) {
 					.signature-cell+.signature-cell{border-left:1px solid #111}
 					.signature-space{height:19mm}
 					.signature-role{position:absolute;left:6px;bottom:5px}
-					@media print{body{padding:14mm 19mm}img{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+					@media print{.body{padding:10mm 25mm}img{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 				</style>
 			</head>
 			<body>
 				${renderLetterhead()}
 
-				<br></br>
+				<section class="body">
 				<h1 class="document-title">SURAT PERNYATAAN &amp; KOMITMEN WAJIB LAPOR (KATEGORI RINGAN)</h1>
 				<p class="statement">Saya yang bertanda tangan di bawah ini berjanji untuk:</p>
 				<ol class="commitments">
@@ -198,6 +201,7 @@ function printWajibLaporLetter(documentWindow, letter) {
 						<span class="signature-role">(Ketua Satgas)</span>
 					</div>
 				</div>
+				</section>
 				<script>window.onload=()=>window.print()</script>
 			</body>
 		</html>`);
