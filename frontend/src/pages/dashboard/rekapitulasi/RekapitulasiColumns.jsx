@@ -1,6 +1,6 @@
 import Icon from '../../../components/common/Icon';
 
-const columns = ({ onViewBeritaAcara }) => [
+const columns = () => [
     {
         accessorKey: 'idTiket',
         header: 'ID TIKET',
@@ -88,28 +88,7 @@ const columns = ({ onViewBeritaAcara }) => [
                 </span>
             );
         },
-    },
-    {
-        id: 'beritaAcara',
-        header: 'BERITA ACARA',
-        enableGlobalFilter: false,
-        cell: ({ row }) => {
-            const report = row.original;
-            const isComplete = report.status?.toLowerCase() === 'selesai';
-
-            return (
-                <button
-                    type="button"
-                    onClick={() => onViewBeritaAcara(report)}
-                    disabled={!isComplete}
-                    className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#0B3C65] px-3 py-2 text-xs font-semibold text-[#0B3C65] hover:bg-slate-50 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400 disabled:hover:bg-white"
-                    aria-label={`Lihat Berita Acara ${report.idTiket}`}
-                >
-                    <Icon name="file-text" /> Lihat Berita Acara
-                </button>
-            );
-        },
-    },
+    }
 ];
 
 export default columns;

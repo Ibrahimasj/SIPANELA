@@ -286,7 +286,10 @@ export default function FormSidakLapangan({ mode = 'create' }) {
 			<div className="mx-auto max-full">
 				<div className="mb-6 flex items-start justify-between gap-4">
 					<div>
-						<Link to="/dashboard/sidak-lapangan" className="text-sm font-medium text-sky-700 hover:underline">← Kembali ke berita acara</Link>
+						<Link to="/dashboard/sidak-lapangan" className="text-xs flex items-center gap-2 font-medium text-[#0B3C65] hover:underline">
+							<Icon name="arrow-left-outline" /> 
+							Kembali ke berita acara
+						</Link>
 						<h2 className="mt-3 text-2xl font-bold tracking-tight text-[#0B3C65]">
 							{isEditing ? 'Edit Berita Acara Sidak' : 'Buat Berita Acara Sidak'}
 						</h2>

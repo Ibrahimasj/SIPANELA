@@ -5,26 +5,7 @@ import RekapitulasiColumns from './RekapitulasiColumns';
 import Toast from '../../../components/common/Toast.jsx';
 import Icon from '../../../components/common/Icon';
 import { getIncomingReports } from '../../../services/reportService.js';
-import { openBeritaAcara, exportRekapitulasi} from './rekapitulasiExport.js';
-
-function formatExportDate(value) {
-    if (!value) return '-';
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return value;
-
-    return new Intl.DateTimeFormat('id-ID', {
-        dateStyle: 'short',
-        timeStyle: 'short',
-        timeZone: 'Asia/Jakarta',
-    }).format(date);
-}
-
-function formatSignaturePlaceDate() {
-    return new Intl.DateTimeFormat('id-ID', {
-        dateStyle: 'long',
-        timeZone: 'Asia/Jakarta',
-    }).format(new Date());
-}
+import { exportRekapitulasi} from './rekapitulasiExport.js';
 
 export default function Rekapitulasi() {
     const [allReports, setAllReports] = useState([]);
@@ -74,7 +55,7 @@ export default function Rekapitulasi() {
         });
     }, [activeFilter, allReports]);
 
-    const columns = useMemo(() => RekapitulasiColumns({ onViewBeritaAcara: openBeritaAcara }), []);
+    const columns = useMemo(() => RekapitulasiColumns(), []);
 
     const handleApplyFilter = () => {
         if (startDate && endDate && startDate > endDate) {

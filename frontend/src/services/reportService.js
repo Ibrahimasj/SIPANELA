@@ -1,7 +1,7 @@
 import api from '../api/axiosConfig.js';
 import { withMockDelay } from './mockUtils.js';
 
-const USE_MOCK = true;
+const USE_MOCK = false;
 
 export const INITIAL_REPORTS = [
 	{
@@ -130,13 +130,6 @@ export function getReportFilterCategories() {
 	return USE_MOCK
 		? withMockDelay(REPORT_FILTER_CATEGORIES)
 		: api.get('/reports/categories').then((response) => response.data);
-}
-
-
-export function getReportArchives() {
-	return USE_MOCK
-		? withMockDelay(REPORT_ARCHIVES)
-		: api.get('/reports/archives').then((response) => response.data);
 }
 
 export function updateReport(id, updates) {

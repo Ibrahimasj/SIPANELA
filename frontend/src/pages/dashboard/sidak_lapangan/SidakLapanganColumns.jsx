@@ -70,7 +70,7 @@ const columns = (onDelete, deletingId, onIssueLetter) => [
 				<button
 					type="button"
 					onClick={() => onIssueLetter(info.row.original)}
-					className="inline-flex items-center gap-1.5 whitespace-nowrap font-semibold text-[#0B3C65] hover:underline"
+					className="inline-flex relative items-center gap-1.5 whitespace-nowrap font-semibold text-[#0B3C65]"
 					aria-label="Penerbitan Surat"
 					title="Penerbitan Surat"
 				>

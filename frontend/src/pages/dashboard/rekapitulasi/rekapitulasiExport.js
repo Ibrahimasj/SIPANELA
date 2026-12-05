@@ -23,47 +23,6 @@ function formatExportDate(value) {
     return formatDate(value, { dateStyle: 'short', timeStyle: 'short' });
 }
 
-function formatDocumentDate(value) {
-    return formatDate(value, { dateStyle: 'long', timeStyle: 'short' });
-}
-
-function formatSignaturePlaceDate() {
-    return formatDate(new Date(), { dateStyle: 'long' });
-}
-
-export function openBeritaAcara(report) {
-    const fields = [
-        ['ID Tiket', report.idTiket],
-        ['Pelapor', report.pelapor],
-        ['Kategori Kasus', report.kategori],
-        ['Lokasi Kejadian', report.lokasi],
-        ['Waktu Laporan', formatDocumentDate(report.waktu)],
-        ['Waktu Kejadian', formatDocumentDate(report.waktu_kejadian)],
-        ['Catatan Penanganan', report.detail],
-        ['Hasil Akhir', report.hasilAkhir],
-    ];
-    const documentWindow = window.open('', '_blank');
-    if (!documentWindow) return false;
-
-    documentWindow.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Berita Acara - ${escapeHtml(report.idTiket)}</title><style>
-            body{font-family:Arial,sans-serif;color:#1e293b;margin:48px;line-height:1.6}
-            h1{color:#0B3C65;font-size:22px;text-align:center;margin:0}
-            h2{text-align:center;font-size:14px;margin:4px 0 28px}
-            .rule{border:0;border-top:2px solid #0B3C65;margin:16px 0 28px}
-            table{width:100%;border-collapse:collapse}
-            td{padding:10px 12px;border-bottom:1px solid #dbe3ec;vertical-align:top}
-            td:first-child{font-weight:bold;width:30%;color:#475569}
-            .signature{margin-top:48px;text-align:right}
-            .signature p{margin:0 48px 80px 0}
-            @media print {
-                @page { margin: 0; }
-                body { margin: 0; padding: 24mm; }
-            }
-        </style></head><body><h1>BERITA ACARA PENANGANAN LAPORAN</h1><h2>SIPANELA - POLINELA</h2><hr class="rule"><table>${fields.map(([label, value]) => `<tr><td>${escapeHtml(label)}</td><td>${escapeHtml(value)}</td></tr>`).join('')}</table><p class="signature">Lampung, ${escapeHtml(formatSignaturePlaceDate())}<br>Petugas Penanganan<br><br><br>________________________</p><script>window.onload=()=>window.print()</script></body></html>`);
-        documentWindow.document.close();
-    return true;
-}
-
 export function exportRekapitulasi(reports) {
     const headers = ['No', 'ID Tiket', 'Pelapor', 'Kategori Kasus', 'Lokasi Kejadian', 'Waktu Laporan', 'Status'];
     const reportRows = reports.map((report, index) => `

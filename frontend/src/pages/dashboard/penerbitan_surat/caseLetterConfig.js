@@ -33,8 +33,8 @@ export const CASE_LETTER_TYPES = [
 	},
 	{
 		value: 'surat_pemanggilan',
-		label: 'Surat Pemanggilan',
-		description: 'Panggilan resmi untuk hadir dalam proses tindak lanjut penanganan kasus.',
+		label: 'Surat Pemanggilan Orang Tua',
+		description: 'Panggilan resmi untuk orang tua / wali mahasiswa dalam proses tindak lanjut penanganan kasus.',
 		fields: [
 			{ name: 'alasan_pemanggilan', label: 'Keperluan Pemanggilan', type: 'textarea', required: true },
 			{ name: 'tanggal_agenda', label: 'Tanggal Pemanggilan', type: 'date', required: true },
