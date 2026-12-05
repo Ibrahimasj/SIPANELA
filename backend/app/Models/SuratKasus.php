@@ -12,7 +12,7 @@ class SuratKasus extends Model
     protected $primaryKey = 'id_surat';
 
     protected $fillable = [
-        'id_laporan',
+        'id_berita_acara',
         'id_pembuat',
         'jenis_surat',
         'nomor_surat',
@@ -28,9 +28,9 @@ class SuratKasus extends Model
         ];
     }
 
-    public function laporan(): BelongsTo
+    public function beritaAcara(): BelongsTo
     {
-        return $this->belongsTo(Laporan::class, 'id_laporan', 'id_laporan');
+        return $this->belongsTo(BeritaAcaraSidak::class, 'id_berita_acara', 'id_berita_acara');
     }
 
     public function pembuat(): BelongsTo

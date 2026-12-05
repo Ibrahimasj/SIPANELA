@@ -150,6 +150,11 @@ class BeritaAcaraSidakController extends Controller
     public function destroy(Request $request, int $inspection): JsonResponse
     {
         $inspection = $this->visibleInspectionsQuery($request)->findOrFail($inspection);
+        abort_if(
+            $inspection->suratKasus()->exists(),
+            409,
+            'Berita acara tidak dapat dihapus karena memiliki surat kasus.',
+        );
         $photoPaths = $inspection->foto_hasil ?? [];
 
         DB::transaction(fn () => $inspection->delete());

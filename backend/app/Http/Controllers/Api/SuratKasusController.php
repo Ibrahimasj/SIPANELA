@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\Laporan;
+use App\Models\BeritaAcaraSidak;
 use App\Models\SuratKasus;
 use App\Support\ApiResponse;
 use Illuminate\Database\Eloquent\Builder;
@@ -16,7 +16,7 @@ use Illuminate\Validation\ValidationException;
 
 class SuratKasusController extends Controller
 {
-    private const MAX_LETTERS_PER_REPORT = 6;
+    private const MAX_LETTERS_PER_INSPECTION = 6;
 
     private const TYPES = [
         'surat_peringatan',
@@ -40,18 +40,19 @@ class SuratKasusController extends Controller
     {
         $query = $this->visibleLettersQuery($request);
         $filters = $request->validate([
-            'id_laporan' => ['sometimes', 'required', 'integer', Rule::exists('laporan', 'id_laporan')],
+            'id_berita_acara' => ['sometimes', 'required', 'integer', Rule::exists('berita_acara_sidak', 'id_berita_acara')],
         ]);
-        if (isset($filters['id_laporan'])) {
-            $reportId = (int) $filters['id_laporan'];
-            $this->findVisibleReport($request, $reportId);
-            $query->where('id_laporan', $reportId);
+        if (isset($filters['id_berita_acara'])) {
+            $inspectionId = (int) $filters['id_berita_acara'];
+            $this->findVisibleInspection($request, $inspectionId);
+            $query->where('id_berita_acara', $inspectionId);
         }
 
         $letters = $query
             ->with([
-                'laporan:id_laporan,id_jenis,id_user,id_petugas,nama_tempat,detail_tempat',
-                'laporan.jenis:id_jenis,nama_jenis',
+                'beritaAcara:id_berita_acara,id_laporan,id_pembuat,lokasi_sidak',
+                'beritaAcara.laporan:id_laporan,id_jenis,id_user,id_petugas,nama_tempat,detail_tempat',
+                'beritaAcara.laporan.jenis:id_jenis,nama_jenis',
                 'pembuat:id_users,name,username',
             ])
             ->latest('tanggal_surat')
@@ -67,8 +68,9 @@ class SuratKasusController extends Controller
     {
         $letter = $this->visibleLettersQuery($request)
             ->with([
-                'laporan:id_laporan,id_jenis,id_user,id_petugas,nama_tempat,detail_tempat',
-                'laporan.jenis:id_jenis,nama_jenis',
+                'beritaAcara:id_berita_acara,id_laporan,id_pembuat,lokasi_sidak',
+                'beritaAcara.laporan:id_laporan,id_jenis,id_user,id_petugas,nama_tempat,detail_tempat',
+                'beritaAcara.laporan.jenis:id_jenis,nama_jenis',
                 'pembuat:id_users,name,username',
             ])
             ->findOrFail($letter);
@@ -84,25 +86,25 @@ class SuratKasusController extends Controller
         $validated = $this->validatedInput($request);
 
         $letter = DB::transaction(function () use ($request, $validated): SuratKasus {
-            $report = $this->findVisibleReport($request, (int) $validated['id_laporan'], true);
+            $inspection = $this->findVisibleInspection($request, (int) $validated['id_berita_acara'], true);
             $existingLetters = SuratKasus::query()
-                ->where('id_laporan', $report->id_laporan)
+                ->where('id_berita_acara', $inspection->id_berita_acara)
                 ->get(['jenis_surat']);
 
-            if ($existingLetters->count() >= self::MAX_LETTERS_PER_REPORT) {
+            if ($existingLetters->count() >= self::MAX_LETTERS_PER_INSPECTION) {
                 throw ValidationException::withMessages([
-                    'id_laporan' => ['Laporan ini sudah memiliki maksimal 6 surat. Edit surat yang ada melalui arsip.'],
+                    'id_berita_acara' => ['Berita acara ini sudah memiliki maksimal 6 surat. Edit surat yang ada melalui arsip.'],
                 ]);
             }
 
             if ($existingLetters->contains('jenis_surat', $validated['jenis_surat'])) {
                 throw ValidationException::withMessages([
-                    'jenis_surat' => ['Jenis surat ini sudah diterbitkan untuk laporan tersebut. Silakan edit dari arsip.'],
+                    'jenis_surat' => ['Jenis surat ini sudah diterbitkan untuk berita acara tersebut. Silakan edit dari arsip.'],
                 ]);
             }
 
             $letter = SuratKasus::query()->create([
-                'id_laporan' => $report->id_laporan,
+                'id_berita_acara' => $inspection->id_berita_acara,
                 'id_pembuat' => $request->user()->getKey(),
                 'jenis_surat' => $validated['jenis_surat'],
                 'nomor_surat' => $validated['jenis_surat'] === 'surat_berita_acara_pemeriksaan'
@@ -119,8 +121,9 @@ class SuratKasusController extends Controller
             }
 
             return $letter->load([
-                'laporan:id_laporan,id_jenis,id_user,id_petugas,nama_tempat,detail_tempat',
-                'laporan.jenis:id_jenis,nama_jenis',
+                'beritaAcara:id_berita_acara,id_laporan,id_pembuat,lokasi_sidak',
+                'beritaAcara.laporan:id_laporan,id_jenis,id_user,id_petugas,nama_tempat,detail_tempat',
+                'beritaAcara.laporan.jenis:id_jenis,nama_jenis',
                 'pembuat:id_users,name,username',
             ]);
         });
@@ -136,16 +139,16 @@ class SuratKasusController extends Controller
         $validated = $this->validatedInput($request, true, $letter->id_surat);
 
         DB::transaction(function () use ($request, $letter, $validated): void {
-            $this->findVisibleReport($request, $letter->id_laporan, true);
+            $this->findVisibleInspection($request, $letter->id_berita_acara, true);
             $duplicateType = SuratKasus::query()
-                ->where('id_laporan', $letter->id_laporan)
+                ->where('id_berita_acara', $letter->id_berita_acara)
                 ->where('jenis_surat', $validated['jenis_surat'])
                 ->where('id_surat', '<>', $letter->id_surat)
                 ->exists();
 
             if ($duplicateType) {
                 throw ValidationException::withMessages([
-                    'jenis_surat' => ['Jenis surat tersebut sudah digunakan untuk laporan ini. Pilih jenis lain.'],
+                    'jenis_surat' => ['Jenis surat tersebut sudah digunakan untuk berita acara ini. Pilih jenis lain.'],
                 ]);
             }
 
@@ -165,8 +168,9 @@ class SuratKasusController extends Controller
         });
 
         $letter->load([
-            'laporan:id_laporan,id_jenis,id_user,id_petugas,nama_tempat,detail_tempat',
-            'laporan.jenis:id_jenis,nama_jenis',
+            'beritaAcara:id_berita_acara,id_laporan,id_pembuat,lokasi_sidak',
+            'beritaAcara.laporan:id_laporan,id_jenis,id_user,id_petugas,nama_tempat,detail_tempat',
+            'beritaAcara.laporan.jenis:id_jenis,nama_jenis',
             'pembuat:id_users,name,username',
         ]);
 
@@ -193,7 +197,7 @@ class SuratKasusController extends Controller
         ];
 
         if (! $isUpdate) {
-            $rules['id_laporan'] = ['required', 'integer', Rule::exists('laporan', 'id_laporan')];
+            $rules['id_berita_acara'] = ['required', 'integer', Rule::exists('berita_acara_sidak', 'id_berita_acara')];
         }
 
         $validated = $request->validate($rules);
@@ -228,11 +232,11 @@ class SuratKasusController extends Controller
         return $validated;
     }
 
-    private function findVisibleReport(Request $request, int $reportId, bool $lockForUpdate = false): Laporan
+    private function findVisibleInspection(Request $request, int $inspectionId, bool $lockForUpdate = false): BeritaAcaraSidak
     {
-        $query = Laporan::query()->whereKey($reportId);
+        $query = BeritaAcaraSidak::query()->whereKey($inspectionId);
         if ($request->user()->role === 'petugas') {
-            $query->where('id_petugas', $request->user()->getKey());
+            $query->where('id_pembuat', $request->user()->getKey());
         }
         if ($lockForUpdate) {
             $query->lockForUpdate();
@@ -252,8 +256,8 @@ class SuratKasusController extends Controller
         $query = SuratKasus::query();
 
         if ($request->user()->role === 'petugas') {
-            $query->whereHas('laporan', fn (Builder $reportQuery) => $reportQuery
-                ->where('id_petugas', $request->user()->getKey()));
+            $query->whereHas('beritaAcara', fn (Builder $inspectionQuery) => $inspectionQuery
+                ->where('id_pembuat', $request->user()->getKey()));
         }
 
         return $query;
@@ -282,15 +286,21 @@ class SuratKasusController extends Controller
     {
         return [
             'id_surat' => $letter->id_surat,
-            'id_laporan' => $letter->id_laporan,
-            'idTiket' => 'SPN-'.str_pad((string) $letter->id_laporan, 6, '0', STR_PAD_LEFT),
+            'id_berita_acara' => $letter->id_berita_acara,
+            'idTiket' => $letter->beritaAcara?->id_laporan
+                ? 'SPN-'.str_pad((string) $letter->beritaAcara->id_laporan, 6, '0', STR_PAD_LEFT)
+                : null,
             'jenis_surat' => $letter->jenis_surat,
             'nomor_surat' => $letter->nomor_surat,
             'tanggal_surat' => $letter->tanggal_surat->format('Y-m-d'),
             'data_surat' => $letter->data_surat,
-            'laporan' => $letter->laporan ? [
-                'lokasi' => trim($letter->laporan->nama_tempat.' '.$letter->laporan->detail_tempat),
-                'kategori' => $letter->laporan->jenis?->nama_jenis,
+            'berita_acara' => $letter->beritaAcara ? [
+                'lokasi' => $letter->beritaAcara->lokasi_sidak,
+                'tingkat_pelanggaran' => $letter->beritaAcara->tingkat_pelanggaran,
+            ] : null,
+            'laporan' => $letter->beritaAcara?->laporan ? [
+                'lokasi' => trim($letter->beritaAcara->laporan->nama_tempat.' '.$letter->beritaAcara->laporan->detail_tempat),
+                'kategori' => $letter->beritaAcara->laporan->jenis?->nama_jenis,
             ] : null,
             'pembuat' => $letter->pembuat?->name ?: $letter->pembuat?->username,
             'created_at' => $letter->created_at?->toIso8601String(),

@@ -10,6 +10,7 @@ import {
 } from '../../../services/fieldInspectionService.js';
 import FormFotoSidak from './FormFotoSidak.jsx';
 import Icon from '../../../components/common/Icon.jsx';
+import SuratEditorModal from '../penerbitan_surat/SuratEditorModal.jsx';
 
 const emptyForm = {
 	id_laporan: '',
@@ -63,6 +64,7 @@ export default function FormSidakLapangan({ mode = 'create' }) {
 	const isEditing = mode === 'edit';
 	const [form, setForm] = useState({ ...emptyForm, tanggal_sidak: today() });
 	const [reports, setReports] = useState([]);
+	const [inspection, setInspection] = useState(null);
 	const [existingPhotos, setExistingPhotos] = useState([]);
 	const [removedPhotoIndices, setRemovedPhotoIndices] = useState([]);
 	const [newPhotos, setNewPhotos] = useState([]);
@@ -72,6 +74,7 @@ export default function FormSidakLapangan({ mode = 'create' }) {
 	const [reloadKey, setReloadKey] = useState(0);
 	const [isSaving, setIsSaving] = useState(false);
 	const [toast, setToast] = useState(null);
+	const [isLetterModalOpen, setIsLetterModalOpen] = useState(false);
 	const remainingPhotoSlots = Math.max(0, 5 - existingPhotos.length + removedPhotoIndices.length);
 	const availablePhotoSlots = Math.max(0, remainingPhotoSlots - newPhotos.length);
 
@@ -86,6 +89,7 @@ export default function FormSidakLapangan({ mode = 'create' }) {
 				if (!isActive) return;
 				const reportOptions = [...availableReports];
 				if (inspection) {
+					setInspection(inspection);
 					if (
 						inspection.id_laporan
 						&& !reportOptions.some((report) => report.id_laporan === inspection.id_laporan)
@@ -280,12 +284,24 @@ export default function FormSidakLapangan({ mode = 'create' }) {
 	return (
 		<DashboardLayout>
 			<div className="mx-auto max-full">
-				<div className="mb-6">
-					<Link to="/dashboard/sidak-lapangan" className="text-sm font-medium text-sky-700 hover:underline">← Kembali ke berita acara</Link>
-					<h2 className="mt-3 text-2xl font-bold tracking-tight text-[#0B3C65]">
-						{isEditing ? 'Edit Berita Acara Sidak' : 'Buat Berita Acara Sidak'}
-					</h2>
-					<p className="mt-1 text-sm text-slate-500">Pilih laporan jika sidak menindaklanjuti laporan masuk, atau biarkan kosong untuk sidak mandiri.</p>
+				<div className="mb-6 flex items-start justify-between gap-4">
+					<div>
+						<Link to="/dashboard/sidak-lapangan" className="text-sm font-medium text-sky-700 hover:underline">← Kembali ke berita acara</Link>
+						<h2 className="mt-3 text-2xl font-bold tracking-tight text-[#0B3C65]">
+							{isEditing ? 'Edit Berita Acara Sidak' : 'Buat Berita Acara Sidak'}
+						</h2>
+						<p className="mt-1 text-sm text-slate-500">Pilih laporan jika sidak menindaklanjuti laporan masuk, atau biarkan kosong untuk sidak mandiri.</p>
+					</div>
+					{isEditing && inspection && (
+						<button
+							type="button"
+							onClick={() => setIsLetterModalOpen(true)}
+							className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[#0B3C65] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#082F50]"
+						>
+							<Icon name="mail" />
+							Penerbitan Surat
+						</button>
+					)}
 				</div>
 
 				<form onSubmit={handleSubmit} className="space-y-5">
@@ -385,6 +401,12 @@ export default function FormSidakLapangan({ mode = 'create' }) {
 				title={toast?.title}
 				message={toast?.message}
 				onClose={() => setToast(null)}
+			/>
+			<SuratEditorModal
+				key={isLetterModalOpen ? inspection?.id_berita_acara : 'closed'}
+				isOpen={isLetterModalOpen && Boolean(inspection)}
+				inspection={inspection}
+				onClose={() => setIsLetterModalOpen(false)}
 			/>
 		</DashboardLayout>
 	);

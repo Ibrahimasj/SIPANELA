@@ -4,6 +4,7 @@ import DashboardLayout from '../../../components/common/DashboardLayout';
 import DataTable from '../../../components/common/DataTable';
 import Modal from '../../../components/common/Modal.jsx';
 import Toast from '../../../components/common/Toast.jsx';
+import SuratEditorModal from '../penerbitan_surat/SuratEditorModal.jsx';
 import {
 	deleteFieldInspection,
 	getFieldInspections,
@@ -24,6 +25,7 @@ export default function SidakLapangan() {
 	const [toast, setToast] = useState(() => location.state?.toast ?? null);
 	const [pendingDelete, setPendingDelete] = useState(null);
 	const [deletingId, setDeletingId] = useState(null);
+	const [inspectionForLetter, setInspectionForLetter] = useState(null);
 
 	useEffect(() => {
 		if (!location.state?.toast) return;
@@ -61,6 +63,10 @@ export default function SidakLapangan() {
 		setPendingDelete(record);
 	}, []);
 
+	const requestLetter = useCallback((record) => {
+		setInspectionForLetter(record);
+	}, []);
+
 	const handleDelete = useCallback(async () => {
 		if (!pendingDelete) return;
 
@@ -86,8 +92,8 @@ export default function SidakLapangan() {
 	}, [pendingDelete]);
 
 	const columns = useMemo(
-		() => SidakLapanganColumns(requestDelete, deletingId),
-		[deletingId, requestDelete],
+		() => SidakLapanganColumns(requestDelete, deletingId, requestLetter),
+		[deletingId, requestDelete, requestLetter],
 	);
 
 	return (
@@ -147,6 +153,12 @@ export default function SidakLapangan() {
 				isLoading={Boolean(deletingId)}
 				onConfirm={handleDelete}
 				onClose={() => setPendingDelete(null)}
+			/>
+			<SuratEditorModal
+				key={inspectionForLetter?.id_berita_acara ?? 'closed'}
+				isOpen={Boolean(inspectionForLetter)}
+				inspection={inspectionForLetter}
+				onClose={() => setInspectionForLetter(null)}
 			/>
 		</DashboardLayout>
 	);

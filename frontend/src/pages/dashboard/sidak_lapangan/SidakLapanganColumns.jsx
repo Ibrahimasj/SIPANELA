@@ -12,10 +12,10 @@ function formatDate(value) {
 	return new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium' }).format(new Date(`${value}T00:00:00`));
 }
 
-const columns = (onDelete, deletingId) => [
+const columns = (onDelete, deletingId, onIssueLetter) => [
 	{
 		accessorKey: 'tanggal_sidak',
-		header: 'Tanggal & Waktu',
+		header: 'Waktu Sidak',
 		cell: (info) => (
 			<div>
 				<p className="font-semibold text-slate-800">{formatDate(info.getValue())}</p>
@@ -67,9 +67,20 @@ const columns = (onDelete, deletingId) => [
 		header: 'Aksi',
 		cell: (info) => (
 			<div className="flex items-center gap-3">
+				<button
+					type="button"
+					onClick={() => onIssueLetter(info.row.original)}
+					className="inline-flex items-center gap-1.5 whitespace-nowrap font-semibold text-[#0B3C65] hover:underline"
+					aria-label="Penerbitan Surat"
+					title="Penerbitan Surat"
+				>
+					<Icon name="mail" />
+				</button>
 				<Link
 					to={`/dashboard/sidak-lapangan/${info.row.original.id_berita_acara}/edit`}
 					className="font-semibold text-[#0B3C65] hover:underline"
+					aria-label="Edit berita acara"
+					title="Edit berita acara"
 				>
 					<Icon name="pencil" />
 				</Link>
@@ -78,6 +89,8 @@ const columns = (onDelete, deletingId) => [
 					disabled={deletingId === info.row.original.id_berita_acara}
 					onClick={() => onDelete(info.row.original)}
 					className="font-semibold text-rose-700 hover:underline disabled:opacity-50"
+					aria-label="Hapus berita acara"
+					title="Hapus berita acara"
 				>
 					<Icon name="trash" />
 				</button>

@@ -128,7 +128,9 @@ class UserManagementController extends Controller
                 ->delete();
             DB::table('surat_kasus')
                 ->where('id_pembuat', $userId)
-                ->orWhereIn('id_laporan', $reportIds)
+                ->orWhereIn('id_berita_acara', DB::table('berita_acara_sidak')
+                    ->select('id_berita_acara')
+                    ->whereIn('id_laporan', $reportIds))
                 ->delete();
             DB::table('laporan')->whereIn('id_laporan', $reportIds)->delete();
             DB::table('artikel')->where('id_user', $userId)->delete();

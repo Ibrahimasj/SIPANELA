@@ -92,7 +92,7 @@ export default function FotoSidakPreview({ photos = [], buttonLabel = 'Lihat fot
 					onClick={(event) => {
 						if (event.target === event.currentTarget) setIsOpen(false);
 					}}
-					className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/90 p-4"
+					className="fixed inset-0 z-60 flex items-center justify-center bg-slate-950/90 p-4"
 				>
 					<div className="relative flex max-h-full w-full max-w-6xl flex-col items-center">
 						<div className="mb-4 flex w-full items-center justify-between text-white">

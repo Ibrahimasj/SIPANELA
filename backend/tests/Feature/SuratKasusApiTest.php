@@ -2,34 +2,43 @@
 
 namespace Tests\Feature;
 
+use App\Models\BeritaAcaraSidak;
 use App\Models\JenisLaporan;
 use App\Models\Laporan;
 use App\Models\SuratKasus;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class SuratKasusApiTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_case_letters_reference_field_inspections_instead_of_reports(): void
+    {
+        $this->assertTrue(Schema::hasColumn('surat_kasus', 'id_berita_acara'));
+        $this->assertFalse(Schema::hasColumn('surat_kasus', 'id_laporan'));
+    }
+
     public function test_superadmin_can_create_edit_list_and_delete_a_case_letter(): void
     {
         $staff = User::factory()->create(['role' => 'superadmin']);
         $report = $this->createReport($staff);
-        $payload = $this->validPayload($report->id_laporan);
+        $inspection = $this->createInspection($report, $staff);
+        $payload = $this->validPayload($inspection->id_berita_acara);
 
         $created = $this->actingAs($staff, 'web')
             ->postJson('/api/case-letters', $payload)
             ->assertCreated()
             ->assertJsonPath('data.surat.jenis_surat', 'surat_peringatan')
-            ->assertJsonPath('data.surat.id_laporan', $report->id_laporan)
+            ->assertJsonPath('data.surat.id_berita_acara', $inspection->id_berita_acara)
             ->assertJsonPath('data.surat.data_surat.pihak_terkait', 'Mahasiswa Contoh');
 
         $letterId = $created->json('data.surat.id_surat');
         $this->assertDatabaseHas('surat_kasus', [
             'id_surat' => $letterId,
-            'id_laporan' => $report->id_laporan,
+            'id_berita_acara' => $inspection->id_berita_acara,
             'id_pembuat' => $staff->getKey(),
         ]);
 
@@ -54,19 +63,34 @@ class SuratKasusApiTest extends TestCase
         $this->assertDatabaseMissing('surat_kasus', ['id_surat' => $letterId]);
     }
 
+    public function test_case_letter_can_be_created_for_a_standalone_inspection(): void
+    {
+        $staff = User::factory()->create(['role' => 'superadmin']);
+        $inspection = $this->createInspection(null, $staff);
+
+        $this->actingAs($staff, 'web')
+            ->postJson('/api/case-letters', $this->validPayload($inspection->id_berita_acara))
+            ->assertCreated()
+            ->assertJsonPath('data.surat.id_berita_acara', $inspection->id_berita_acara)
+            ->assertJsonPath('data.surat.idTiket', null)
+            ->assertJsonPath('data.surat.berita_acara.lokasi', 'Gedung Utama');
+    }
+
     public function test_petugas_can_only_create_letters_for_assigned_reports(): void
     {
         $petugas = User::factory()->create(['role' => 'petugas']);
         $otherPetugas = User::factory()->create(['role' => 'petugas']);
         $assignedReport = $this->createReport($petugas);
         $unassignedReport = $this->createReport($otherPetugas);
+        $assignedInspection = $this->createInspection($assignedReport, $petugas);
+        $unassignedInspection = $this->createInspection($unassignedReport, $otherPetugas);
 
         $this->actingAs($petugas, 'web')
-            ->postJson('/api/case-letters', $this->validPayload($assignedReport->id_laporan))
+            ->postJson('/api/case-letters', $this->validPayload($assignedInspection->id_berita_acara))
             ->assertCreated();
 
         $this->actingAs($petugas, 'web')
-            ->postJson('/api/case-letters', $this->validPayload($unassignedReport->id_laporan))
+            ->postJson('/api/case-letters', $this->validPayload($unassignedInspection->id_berita_acara))
             ->assertNotFound();
 
         $this->actingAs($petugas, 'web')
@@ -75,22 +99,24 @@ class SuratKasusApiTest extends TestCase
             ->assertJsonCount(1, 'data.surat');
 
         $this->actingAs($petugas, 'web')
-            ->getJson('/api/case-letters?id_laporan='.$assignedReport->id_laporan)
+            ->getJson('/api/case-letters?id_berita_acara='.$assignedInspection->id_berita_acara)
             ->assertOk()
             ->assertJsonCount(1, 'data.surat');
 
         $this->actingAs($petugas, 'web')
-            ->getJson('/api/case-letters?id_laporan='.$unassignedReport->id_laporan)
+            ->getJson('/api/case-letters?id_berita_acara='.$unassignedInspection->id_berita_acara)
             ->assertNotFound();
     }
 
-    public function test_archive_filter_returns_only_letters_for_the_requested_report(): void
+    public function test_archive_filter_returns_only_letters_for_the_requested_inspection(): void
     {
         $staff = User::factory()->create(['role' => 'superadmin']);
         $firstReport = $this->createReport($staff);
         $secondReport = $this->createReport($staff);
+        $firstInspection = $this->createInspection($firstReport, $staff);
+        $secondInspection = $this->createInspection($secondReport, $staff);
         $firstLetter = SuratKasus::query()->create([
-            'id_laporan' => $firstReport->id_laporan,
+            'id_berita_acara' => $firstInspection->id_berita_acara,
             'id_pembuat' => $staff->getKey(),
             'jenis_surat' => 'surat_peringatan',
             'nomor_surat' => 'SPN/SP/2026/0201',
@@ -98,7 +124,7 @@ class SuratKasusApiTest extends TestCase
             'data_surat' => $this->validData(),
         ]);
         SuratKasus::query()->create([
-            'id_laporan' => $secondReport->id_laporan,
+            'id_berita_acara' => $secondInspection->id_berita_acara,
             'id_pembuat' => $staff->getKey(),
             'jenis_surat' => 'surat_peringatan',
             'nomor_surat' => 'SPN/SP/2026/0202',
@@ -107,18 +133,19 @@ class SuratKasusApiTest extends TestCase
         ]);
 
         $this->actingAs($staff, 'web')
-            ->getJson('/api/case-letters?id_laporan='.$firstReport->id_laporan)
+            ->getJson('/api/case-letters?id_berita_acara='.$firstInspection->id_berita_acara)
             ->assertOk()
             ->assertJsonCount(1, 'data.surat')
             ->assertJsonPath('data.surat.0.id_surat', $firstLetter->id_surat)
-            ->assertJsonPath('data.surat.0.id_laporan', $firstReport->id_laporan);
+            ->assertJsonPath('data.surat.0.id_berita_acara', $firstInspection->id_berita_acara);
     }
 
-    public function test_a_report_can_only_have_one_letter_of_each_type(): void
+    public function test_an_inspection_can_only_have_one_letter_of_each_type(): void
     {
         $staff = User::factory()->create(['role' => 'superadmin']);
         $report = $this->createReport($staff);
-        $payload = $this->validPayload($report->id_laporan);
+        $inspection = $this->createInspection($report, $staff);
+        $payload = $this->validPayload($inspection->id_berita_acara);
 
         $this->actingAs($staff, 'web')
             ->postJson('/api/case-letters', $payload)
@@ -130,13 +157,30 @@ class SuratKasusApiTest extends TestCase
             ->assertJsonStructure(['data' => ['errors' => ['jenis_surat']]]);
     }
 
+    public function test_a_report_can_have_the_same_letter_type_for_distinct_inspections(): void
+    {
+        $staff = User::factory()->create(['role' => 'superadmin']);
+        $report = $this->createReport($staff);
+        $firstInspection = $this->createInspection($report, $staff);
+        $secondInspection = $this->createInspection($report, $staff);
+
+        $this->actingAs($staff, 'web')
+            ->postJson('/api/case-letters', $this->validPayload($firstInspection->id_berita_acara))
+            ->assertCreated();
+
+        $this->actingAs($staff, 'web')
+            ->postJson('/api/case-letters', $this->validPayload($secondInspection->id_berita_acara))
+            ->assertCreated();
+    }
+
     public function test_bap_letter_uses_the_entered_document_number(): void
     {
         $staff = User::factory()->create(['role' => 'superadmin']);
         $report = $this->createReport($staff);
+        $inspection = $this->createInspection($report, $staff);
 
         $this->actingAs($staff, 'web')
-            ->postJson('/api/case-letters', $this->validPayload($report->id_laporan, [
+            ->postJson('/api/case-letters', $this->validPayload($inspection->id_berita_acara, [
                 'jenis_surat' => 'surat_berita_acara_pemeriksaan',
                 'data_surat' => $this->validData('surat_berita_acara_pemeriksaan'),
             ]))
@@ -149,7 +193,9 @@ class SuratKasusApiTest extends TestCase
         $staff = User::factory()->create(['role' => 'superadmin']);
         $firstReport = $this->createReport($staff);
         $secondReport = $this->createReport($staff);
-        $payload = $this->validPayload($firstReport->id_laporan, [
+        $firstInspection = $this->createInspection($firstReport, $staff);
+        $secondInspection = $this->createInspection($secondReport, $staff);
+        $payload = $this->validPayload($firstInspection->id_berita_acara, [
             'jenis_surat' => 'surat_berita_acara_pemeriksaan',
             'data_surat' => $this->validData('surat_berita_acara_pemeriksaan'),
         ]);
@@ -159,7 +205,7 @@ class SuratKasusApiTest extends TestCase
         $letterId = $created->json('data.surat.id_surat');
 
         $this->actingAs($staff, 'web')
-            ->postJson('/api/case-letters', $this->validPayload($secondReport->id_laporan, [
+            ->postJson('/api/case-letters', $this->validPayload($secondInspection->id_berita_acara, [
                 'jenis_surat' => 'surat_berita_acara_pemeriksaan',
                 'data_surat' => $this->validData('surat_berita_acara_pemeriksaan'),
             ]))
@@ -184,9 +230,10 @@ class SuratKasusApiTest extends TestCase
     {
         $staff = User::factory()->create(['role' => 'superadmin']);
         $report = $this->createReport($staff);
+        $inspection = $this->createInspection($report, $staff);
 
         $this->actingAs($staff, 'web')
-            ->postJson('/api/case-letters', $this->validPayload($report->id_laporan, [
+            ->postJson('/api/case-letters', $this->validPayload($inspection->id_berita_acara, [
                 'jenis_surat' => 'surat_pernyataan_wajib_lapor',
                 'data_surat' => $this->validData('surat_pernyataan_wajib_lapor'),
             ]))
@@ -196,10 +243,11 @@ class SuratKasusApiTest extends TestCase
             ->assertJsonPath('data.surat.data_surat.waktu_wajib_lapor', '09:00');
     }
 
-    public function test_a_report_cannot_have_more_than_six_letters(): void
+    public function test_an_inspection_cannot_have_more_than_six_letters(): void
     {
         $staff = User::factory()->create(['role' => 'superadmin']);
         $report = $this->createReport($staff);
+        $inspection = $this->createInspection($report, $staff);
         $types = [
             'surat_peringatan',
             'surat_panggilan_klarifikasi',
@@ -211,7 +259,7 @@ class SuratKasusApiTest extends TestCase
 
         foreach ($types as $index => $type) {
             SuratKasus::query()->create([
-                'id_laporan' => $report->id_laporan,
+                'id_berita_acara' => $inspection->id_berita_acara,
                 'id_pembuat' => $staff->getKey(),
                 'jenis_surat' => $type,
                 'nomor_surat' => $type === 'surat_berita_acara_pemeriksaan'
@@ -223,17 +271,18 @@ class SuratKasusApiTest extends TestCase
         }
 
         $this->actingAs($staff, 'web')
-            ->postJson('/api/case-letters', $this->validPayload($report->id_laporan))
+            ->postJson('/api/case-letters', $this->validPayload($inspection->id_berita_acara))
             ->assertUnprocessable()
-            ->assertJsonStructure(['data' => ['errors' => ['id_laporan']]]);
+            ->assertJsonStructure(['data' => ['errors' => ['id_berita_acara']]]);
     }
 
-    public function test_edit_cannot_change_a_letter_to_a_type_already_used_by_the_report(): void
+    public function test_edit_cannot_change_a_letter_to_a_type_already_used_by_the_inspection(): void
     {
         $staff = User::factory()->create(['role' => 'superadmin']);
         $report = $this->createReport($staff);
+        $inspection = $this->createInspection($report, $staff);
         $warning = SuratKasus::query()->create([
-            'id_laporan' => $report->id_laporan,
+            'id_berita_acara' => $inspection->id_berita_acara,
             'id_pembuat' => $staff->getKey(),
             'jenis_surat' => 'surat_peringatan',
             'nomor_surat' => 'SPN/SP/2026/0101',
@@ -241,7 +290,7 @@ class SuratKasusApiTest extends TestCase
             'data_surat' => $this->validData('surat_peringatan'),
         ]);
         $summons = SuratKasus::query()->create([
-            'id_laporan' => $report->id_laporan,
+            'id_berita_acara' => $inspection->id_berita_acara,
             'id_pembuat' => $staff->getKey(),
             'jenis_surat' => 'surat_pemanggilan',
             'nomor_surat' => 'SPN/PM/2026/0102',
@@ -267,13 +316,14 @@ class SuratKasusApiTest extends TestCase
         $reporter = User::factory()->create(['role' => 'pelapor']);
         $staff = User::factory()->create(['role' => 'superadmin']);
         $report = $this->createReport($reporter);
+        $inspection = $this->createInspection($report, $staff);
 
         $this->actingAs($reporter, 'web')
             ->getJson('/api/case-letters')
             ->assertForbidden();
 
         $this->actingAs($staff, 'web')
-            ->postJson('/api/case-letters', $this->validPayload($report->id_laporan, [
+            ->postJson('/api/case-letters', $this->validPayload($inspection->id_berita_acara, [
                 'jenis_surat' => 'surat_berita_acara_pemeriksaan',
             ]))
             ->assertUnprocessable()
@@ -285,8 +335,9 @@ class SuratKasusApiTest extends TestCase
         $superadmin = User::factory()->create(['role' => 'superadmin']);
         $petugas = User::factory()->create(['role' => 'petugas']);
         $report = $this->createReport($petugas);
+        $inspection = $this->createInspection($report, $superadmin);
         $letter = SuratKasus::query()->create([
-            'id_laporan' => $report->id_laporan,
+            'id_berita_acara' => $inspection->id_berita_acara,
             'id_pembuat' => $petugas->getKey(),
             'jenis_surat' => 'surat_peringatan',
             'nomor_surat' => 'SPN/SP/2026/9999',
@@ -323,10 +374,27 @@ class SuratKasusApiTest extends TestCase
         ]);
     }
 
-    private function validPayload(int $reportId, array $overrides = []): array
+    private function createInspection(?Laporan $report, User $creator): BeritaAcaraSidak
+    {
+        return BeritaAcaraSidak::query()->create([
+            'id_laporan' => $report?->id_laporan,
+            'id_pembuat' => $creator->getKey(),
+            'tanggal_sidak' => '2026-12-04',
+            'waktu_sidak' => '10:30',
+            'lokasi_sidak' => 'Gedung Utama',
+            'anggota_sidak' => ['Petugas Contoh'],
+            'pihak_ditemui' => 'Mahasiswa Contoh',
+            'uraian_temuan' => 'Uraian hasil sidak.',
+            'barang_bukti' => [],
+            'saksi' => [],
+            'tingkat_pelanggaran' => 'sedang',
+        ]);
+    }
+
+    private function validPayload(int $inspectionId, array $overrides = []): array
     {
         return array_replace([
-            'id_laporan' => $reportId,
+            'id_berita_acara' => $inspectionId,
             'jenis_surat' => 'surat_peringatan',
             'tanggal_surat' => '2026-12-04',
             'data_surat' => $this->validData(),

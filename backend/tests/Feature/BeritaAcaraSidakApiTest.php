@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\BeritaAcaraSidak;
 use App\Models\JenisLaporan;
 use App\Models\Laporan;
+use App\Models\SuratKasus;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -200,6 +201,37 @@ class BeritaAcaraSidakApiTest extends TestCase
             ->assertStatus(409);
 
         $this->assertDatabaseHas('users', ['id_users' => $petugas->getKey()]);
+    }
+
+    public function test_inspection_with_case_letters_cannot_be_deleted(): void
+    {
+        $staff = User::factory()->create(['role' => 'superadmin']);
+        $inspection = BeritaAcaraSidak::query()->create([
+            ...$this->validPayload(),
+            'id_pembuat' => $staff->getKey(),
+        ]);
+        SuratKasus::query()->create([
+            'id_berita_acara' => $inspection->id_berita_acara,
+            'id_pembuat' => $staff->getKey(),
+            'jenis_surat' => 'surat_peringatan',
+            'nomor_surat' => 'SPN/SP/2026/3001',
+            'tanggal_surat' => '2026-12-04',
+            'data_surat' => [
+                'pihak_terkait' => 'Mahasiswa Contoh',
+                'tingkat_peringatan' => 'Pertama',
+                'tindakan_perbaikan' => 'Mengikuti pembinaan.',
+                'isi_surat' => 'Isi surat peringatan.',
+            ],
+        ]);
+
+        $this->actingAs($staff, 'web')
+            ->deleteJson('/api/field-inspections/'.$inspection->id_berita_acara)
+            ->assertStatus(409)
+            ->assertJsonPath('message', 'Berita acara tidak dapat dihapus karena sudah memiliki surat kasus.');
+
+        $this->assertDatabaseHas('berita_acara_sidak', [
+            'id_berita_acara' => $inspection->id_berita_acara,
+        ]);
     }
 
     public function test_record_fields_and_severity_are_validated(): void

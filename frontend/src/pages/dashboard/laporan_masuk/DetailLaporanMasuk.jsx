@@ -3,7 +3,6 @@ import { useNavigate, useParams } from 'react-router-dom';
 import Icon from '../../../components/common/Icon';
 import DashboardLayout from '../../../components/common/DashboardLayout';
 import Toast from '../../../components/common/Toast.jsx';
-import SuratEditorModal from '../penerbitan_surat/SuratEditorModal.jsx';
 import { useAuth } from '../../../contexts/authContext.js';
 import {
 	getReportAssignees,
@@ -89,7 +88,6 @@ export default function DetailLaporanMasuk() {
 	const [isSaving, setIsSaving] = useState(false);
 	const [errorMessage, setErrorMessage] = useState('');
 	const [toast, setToast] = useState(null);
-	const [isLetterModalOpen, setIsLetterModalOpen] = useState(false);
 
 	useEffect(() => {
 		let isActive = true;
@@ -198,14 +196,6 @@ export default function DetailLaporanMasuk() {
 							peredaran di lingkungan kampus POLINELA.
 						</p>
 					</div>
-					<button
-						type="button"
-						onClick={() => setIsLetterModalOpen(true)}
-						className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[#0B3C65] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#082F50]"
-					>
-						<Icon name="mail" />
-						Penerbitan Surat
-					</button>
 				</div>
 			</header>
 			<form onSubmit={handleSubmit} className="w-full">
@@ -374,12 +364,6 @@ export default function DetailLaporanMasuk() {
 			</form>
 		</>
 		)}
-		<SuratEditorModal
-			key={isLetterModalOpen ? reportKey : 'closed'}
-			isOpen={isLetterModalOpen && Boolean(report)}
-			report={report}
-			onClose={() => setIsLetterModalOpen(false)}
-		/>
 		<Toast
 			isOpen={Boolean(toast)}
 			type={toast?.type}

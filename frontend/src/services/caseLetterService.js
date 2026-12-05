@@ -1,7 +1,7 @@
 import api from '../api/axiosConfig.js';
 
-export function getCaseLetters(reportId) {
-	const config = reportId ? { params: { id_laporan: reportId } } : undefined;
+export function getCaseLetters(inspectionId) {
+	const config = inspectionId ? { params: { id_berita_acara: inspectionId } } : undefined;
 	return api.get('/case-letters', config).then((response) => response.data);
 }
 

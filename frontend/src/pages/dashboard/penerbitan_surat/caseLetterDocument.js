@@ -236,7 +236,8 @@ export function printCaseLetter(letter) {
 				<style>
 					*{box-sizing:border-box}
 					@page{size:A4;margin:0}
-					body{font-family:"Times New Roman",serif;color:#111;margin:0;padding:14mm 19mm;font-size:12px;line-height:1.35}
+					body{font-family:"Times New Roman",serif;color:#111;margin:0;font-size:12px;line-height:1.35}
+					.body{padding:10mm 25mm}
 					${LETTERHEAD_STYLES}
 					h2{text-align:center;font-size:12px;font-weight:normal;text-transform:uppercase;margin:0 0 4px}
 					.number{text-align:center;margin:0 0 24px;font-size:12px}
@@ -246,26 +247,28 @@ export function printCaseLetter(letter) {
 					.content{white-space:normal;margin-top:22px}
 					.signature{margin:42px 0 0 auto;width:42%;text-align:center}
 					.signature .space{height:74px}
-					@media print{body{padding:14mm 19mm}img{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+					@media print{.body{padding:10mm 25mm}img{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 				</style>
 			</head>
 			<body>
 				${renderLetterhead()}
-				<h2>${escapeHtml(type.label)}</h2>
-				<p class="number">Nomor: ${escapeHtml(letter.nomor_surat)}</p>
-				<p>Lampung, ${escapeHtml(formatDate(letter.tanggal_surat))}</p>
-				<table>
-					<tr><td>Nomor Tiket Laporan</td><td>${escapeHtml(letter.idTiket)}</td></tr>
-					<tr><td>Lokasi Kasus</td><td>${escapeHtml(letter.laporan?.lokasi)}</td></tr>
-					<tr><td>Kategori Kasus</td><td>${escapeHtml(letter.laporan?.kategori)}</td></tr>
-					${details.map(([label, value]) => `<tr><td>${escapeHtml(label)}</td><td>${escapeHtml(value)}</td></tr>`).join('')}
-				</table>
-				<div class="content"><p><strong>${escapeHtml(bodyLabel)}</strong></p>${body}</div>
-				<div class="signature">
-					<p>${escapeHtml(letter.data_surat?.jabatan_penandatangan)}</p>
-					<div class="space"></div>
-					<p><strong><u>${escapeHtml(letter.data_surat?.penandatangan)}</u></strong></p>
-				</div>
+				<section class="body">
+					<h2>${escapeHtml(type.label)}</h2>
+					<p class="number">Nomor: ${escapeHtml(letter.nomor_surat)}</p>
+					<p>Lampung, ${escapeHtml(formatDate(letter.tanggal_surat))}</p>
+					<table>
+						<tr><td>Nomor Tiket Laporan</td><td>${escapeHtml(letter.idTiket)}</td></tr>
+						<tr><td>Lokasi Kasus</td><td>${escapeHtml(letter.laporan?.lokasi)}</td></tr>
+						<tr><td>Kategori Kasus</td><td>${escapeHtml(letter.laporan?.kategori)}</td></tr>
+						${details.map(([label, value]) => `<tr><td>${escapeHtml(label)}</td><td>${escapeHtml(value)}</td></tr>`).join('')}
+					</table>
+					<div class="content"><p><strong>${escapeHtml(bodyLabel)}</strong></p>${body}</div>
+					<div class="signature">
+						<p>${escapeHtml(letter.data_surat?.jabatan_penandatangan)}</p>
+						<div class="space"></div>
+						<p><strong><u>${escapeHtml(letter.data_surat?.penandatangan)}</u></strong></p>
+					</div>
+				</section>
 				<script>window.onload=()=>window.print()</script>
 			</body>
 		</html>`);

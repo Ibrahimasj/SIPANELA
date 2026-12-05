@@ -11,7 +11,7 @@ function formatDate(value) {
 	return new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium' }).format(new Date(`${value}T00:00:00`));
 }
 
-export default function ArsipSuratKasus({ reportId, onEdit, onDeleted }) {
+export default function ArsipSuratKasus({ inspectionId, onEdit, onDeleted }) {
 	const [letters, setLetters] = useState([]);
 	const [isLoading, setIsLoading] = useState(true);
 	const [errorMessage, setErrorMessage] = useState('');
@@ -22,7 +22,7 @@ export default function ArsipSuratKasus({ reportId, onEdit, onDeleted }) {
 
 	useEffect(() => {
 		let isActive = true;
-		getCaseLetters(reportId)
+		getCaseLetters(inspectionId)
 			.then((items) => {
 				if (isActive) setLetters(items.surat);
 			})
@@ -38,7 +38,7 @@ export default function ArsipSuratKasus({ reportId, onEdit, onDeleted }) {
 		return () => {
 			isActive = false;
 		};
-	}, [reloadKey, reportId]);
+	}, [reloadKey, inspectionId]);
 
 	function retryLoad() {
 		setIsLoading(true);
@@ -117,8 +117,8 @@ export default function ArsipSuratKasus({ reportId, onEdit, onDeleted }) {
 								</div>
 
 								<dl className="mt-4 grid grid-cols-[7rem_minmax(0,1fr)] gap-x-3 gap-y-2 text-xs">
-									<dt className="text-slate-500">Tiket laporan</dt>
-									<dd className="font-medium text-slate-700">{letter.idTiket}</dd>
+									<dt className="text-slate-500">Tiket laporan / berita acara</dt>
+									<dd className="font-medium text-slate-700">{letter.idTiket || `BA-${letter.id_berita_acara}`}</dd>
 									<dt className="text-slate-500">Pihak Terlapor</dt>
 									<dd className="truncate font-medium text-slate-700" title={data.pihak_terkait || data.nama_mahasiswa}>
 										{data.pihak_terkait || data.nama_mahasiswa || '-'}

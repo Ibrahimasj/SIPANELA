@@ -11,7 +11,7 @@ import {
 	CASE_LETTER_TYPES,
 	getCaseLetterFields,
 	getCaseLetterType,
-	MAX_CASE_LETTERS_PER_REPORT,
+	MAX_CASE_LETTERS_PER_INSPECTION,
 } from './caseLetterConfig.js';
 
 function localDate() {
@@ -55,7 +55,7 @@ function Field({ field, value, error, onChange }) {
 	);
 }
 
-export default function SuratEditorModal({ isOpen, report, onClose }) {
+export default function SuratEditorModal({ isOpen, inspection, onClose }) {
 	const dialogRef = useRef(null);
 	const titleId = useId();
 	const [activeView, setActiveView] = useState('form');
@@ -68,21 +68,21 @@ export default function SuratEditorModal({ isOpen, report, onClose }) {
 	const [isSaving, setIsSaving] = useState(false);
 	const [toast, setToast] = useState(null);
 	const [issuedLetters, setIssuedLetters] = useState([]);
-	const [loadedReportId, setLoadedReportId] = useState(null);
+	const [loadedInspectionId, setLoadedInspectionId] = useState(null);
 	const [availabilityIssue, setAvailabilityIssue] = useState(null);
 	const [availabilityReloadKey, setAvailabilityReloadKey] = useState(0);
 	const fields = getCaseLetterFields(type);
 	const currentType = getCaseLetterType(type);
-	const record = editingLetter ?? report;
-	const reportContext = editingLetter?.laporan ?? report;
-	const reportId = editingLetter?.id_laporan ?? report?.id_laporan;
-	const reportLetters = issuedLetters.filter((letter) => String(letter.id_laporan) === String(reportId));
+	const record = editingLetter ?? inspection;
+	const inspectionId = editingLetter?.id_berita_acara ?? inspection?.id_berita_acara;
+	const reportContext = editingLetter?.laporan ?? inspection?.laporan;
+	const reportLetters = issuedLetters.filter((letter) => String(letter.id_berita_acara) === String(inspectionId));
 	const issuedTypes = new Set(reportLetters.map((letter) => letter.jenis_surat));
-	const isAvailabilityLoading = String(loadedReportId) !== String(reportId);
-	const availabilityError = String(availabilityIssue?.reportId) === String(reportId)
+	const isAvailabilityLoading = String(loadedInspectionId) !== String(inspectionId);
+	const availabilityError = String(availabilityIssue?.inspectionId) === String(inspectionId)
 		? availabilityIssue?.message
 		: '';
-	const isReportAtLimit = reportLetters.length >= MAX_CASE_LETTERS_PER_REPORT;
+	const isInspectionAtLimit = reportLetters.length >= MAX_CASE_LETTERS_PER_INSPECTION;
 
 	useEffect(() => {
 		const dialog = dialogRef.current;
@@ -93,10 +93,10 @@ export default function SuratEditorModal({ isOpen, report, onClose }) {
 	}, [isOpen]);
 
 	useEffect(() => {
-		if (!isOpen || !reportId) return undefined;
+		if (!isOpen || !inspectionId) return undefined;
 		let isActive = true;
 
-		getCaseLetters(reportId)
+		getCaseLetters(inspectionId)
 			.then((items) => {
 				if (!isActive) return;
 				setIssuedLetters(items.surat);
@@ -106,21 +106,21 @@ export default function SuratEditorModal({ isOpen, report, onClose }) {
 						? CASE_LETTER_TYPES.find((item) => !usedTypes.has(item.value))?.value ?? current
 						: current);
 				}
-				setLoadedReportId(reportId);
+				setLoadedInspectionId(inspectionId);
 			})
 			.catch((error) => {
 				if (!isActive) return;
 				setAvailabilityIssue({
-					reportId,
+					inspectionId,
 					message: error.response?.data?.message || 'Jenis surat yang sudah diterbitkan gagal diperiksa.',
 				});
-				setLoadedReportId(reportId);
+				setLoadedInspectionId(inspectionId);
 			});
 
 		return () => {
 			isActive = false;
 		};
-	}, [availabilityReloadKey, editingLetter, isOpen, reportId]);
+	}, [availabilityReloadKey, editingLetter, isOpen, inspectionId]);
 
 	function updateValue(name, value) {
 		setData((current) => ({ ...current, [name]: value }));
@@ -150,7 +150,7 @@ export default function SuratEditorModal({ isOpen, report, onClose }) {
 	}
 
 	function retryAvailabilityCheck() {
-		setLoadedReportId(null);
+		setLoadedInspectionId(null);
 		setAvailabilityIssue(null);
 		setAvailabilityReloadKey((key) => key + 1);
 	}
@@ -165,7 +165,7 @@ export default function SuratEditorModal({ isOpen, report, onClose }) {
 			jenis_surat: type,
 			tanggal_surat: date,
 			data_surat: data,
-			...(!isEditing ? { id_laporan: report.id_laporan } : {}),
+			...(!isEditing ? { id_berita_acara: inspection.id_berita_acara } : {}),
 		};
 
 		try {
@@ -215,9 +215,6 @@ export default function SuratEditorModal({ isOpen, report, onClose }) {
 					event.preventDefault();
 					if (!isSaving) onClose();
 				}}
-				onClick={(event) => {
-					if (event.target === event.currentTarget && !isSaving) onClose();
-				}}
 				className="m-auto max-h-[92vh] w-[calc(100%-1rem)] max-w-4xl overflow-hidden rounded-2xl border-0 bg-transparent p-0 text-[#163B5B] shadow-2xl backdrop:bg-[#082b49]/55 sm:w-[calc(100%-2rem)]"
 			>
 				<div className="flex max-h-[92vh] flex-col overflow-hidden rounded-2xl bg-white">
@@ -231,7 +228,7 @@ export default function SuratEditorModal({ isOpen, report, onClose }) {
 									{isArchiveVisible ? 'Arsip Surat Kasus' : isEditing ? 'Edit Surat Kasus' : 'Penerbitan Surat'}
 								</h2>
 								<p className="mt-1 text-xs text-slate-600">
-									{record?.idTiket} · {reportContext?.kategori ?? 'Kasus'}
+									{record?.idTiket ?? `BA-${inspectionId}`} · {reportContext?.kategori ?? 'Berita Acara Sidak'}
 								</p>
 							</div>
 						</div>
@@ -274,7 +271,7 @@ export default function SuratEditorModal({ isOpen, report, onClose }) {
 					{isArchiveVisible ? (
 						<div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-7">
 							<ArsipSuratKasus
-								reportId={report.id_laporan}
+								inspectionId={inspection.id_berita_acara}
 								onEdit={startEditingLetter}
 								onDeleted={(letterId) => setIssuedLetters((current) => (
 									current.filter((letter) => letter.id_surat !== letterId)
@@ -294,7 +291,7 @@ export default function SuratEditorModal({ isOpen, report, onClose }) {
 												<p className="mt-1 text-xs text-slate-500">Nomor surat dibuat otomatis setelah surat disimpan.</p>
 											</div>
 											<p className="mt-1 text-xs font-medium text-[#0B3C65]">
-												Surat untuk laporan ini: {reportLetters.length}/{MAX_CASE_LETTERS_PER_REPORT}
+												Surat untuk berita acara ini: {reportLetters.length}/{MAX_CASE_LETTERS_PER_INSPECTION}
 											</p>
 										</div>
 										<div className="grid gap-4 sm:grid-cols-2">
@@ -350,9 +347,9 @@ export default function SuratEditorModal({ isOpen, report, onClose }) {
 														<button type="button" onClick={retryAvailabilityCheck} className="font-semibold underline">Coba lagi</button>
 													</div>
 												)}
-												{!isEditing && isReportAtLimit && !isAvailabilityLoading && !availabilityError && (
+												{!isEditing && isInspectionAtLimit && !isAvailabilityLoading && !availabilityError && (
 													<p className="mt-2 text-xs font-semibold text-amber-700" role="status">
-														Maksimal 5 surat sudah diterbitkan. Lakukan perubahan melalui arsip surat.
+														Maksimal 6 surat sudah diterbitkan. Lakukan perubahan melalui arsip surat.
 													</p>
 												)}
 											</fieldset>
@@ -367,8 +364,8 @@ export default function SuratEditorModal({ isOpen, report, onClose }) {
 									</div>
 									<div className="mb-5">
 										<div className="rounded-lg bg-[#EFF5FF] px-3 py-2.5 text-sm text-slate-600">
-											<span className="block text-xs font-semibold text-[#163B5B]">Laporan terkait</span>
-											<span className="mt-1 block">{reportContext?.lokasi ?? 'Laporan terhubung'}</span>
+											<span className="block text-xs font-semibold text-[#163B5B]">Berita acara terkait</span>
+											<span className="mt-1 block">{inspection.lokasi_sidak ?? reportContext?.lokasi ?? 'Berita acara terhubung'}</span>
 										</div>
 									</div>
 									<div className="grid gap-4 sm:grid-cols-2">
@@ -395,7 +392,7 @@ export default function SuratEditorModal({ isOpen, report, onClose }) {
 									</div>
 								</section>
 
-								{errors.id_laporan && <p className="text-sm text-rose-700" role="alert">{errors.id_laporan}</p>}
+								{errors.id_berita_acara && <p className="text-sm text-rose-700" role="alert">{errors.id_berita_acara}</p>}
 							</div>
 
 							<footer className="flex flex-col-reverse gap-2 border-t border-slate-100 bg-white px-5 py-4 sm:flex-row sm:justify-end sm:px-7">
@@ -418,7 +415,7 @@ export default function SuratEditorModal({ isOpen, report, onClose }) {
 									type="submit"
 									disabled={
 										isSaving
-										|| (!isEditing && (isAvailabilityLoading || Boolean(availabilityError) || isReportAtLimit))
+										|| (!isEditing && (isAvailabilityLoading || Boolean(availabilityError) || isInspectionAtLimit))
 									}
 									className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#0B3C65] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#082F50] disabled:cursor-not-allowed disabled:opacity-60"
 								>

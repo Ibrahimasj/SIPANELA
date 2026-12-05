@@ -1,4 +1,4 @@
-export const MAX_CASE_LETTERS_PER_REPORT = 6;
+export const MAX_CASE_LETTERS_PER_INSPECTION = 6;
 
 export const CASE_LETTER_TYPES = [
 	{
