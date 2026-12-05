@@ -64,7 +64,7 @@ function HeroSection({ heroImages, activeImage, changeImage }) {
                             <Icon name="book-open" className="w-4 h-4 text-[#27AED2]" />
                             <span>Jelajahi Edukasi</span>
                         </a>
-                        <a href="https://sipanela.web.id/sipanela.apk?v=7" className="px-6 py-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/30 text-white font-medium text-sm flex items-center gap-2 shadow-lg transition-all">
+                        <a href="https://sipanela.web.id/sipanela.apk?v=8" className="px-6 py-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/30 text-white font-medium text-sm flex items-center gap-2 shadow-lg transition-all">
                             Download App
                         </a>
                     </div>
