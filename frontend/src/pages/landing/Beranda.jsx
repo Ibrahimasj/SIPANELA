@@ -8,8 +8,8 @@ import { getHeroImages, HERO_IMAGES, EDUCATION_IMAGE } from '../../services/bera
 function HeroSection({ heroImages, activeImage, changeImage }) {
     return (
 
-        <section className="max-w-7xl mx-auto  sm:px-6 sm:py-6">
-            <div className="relative sm:rounded-xl overflow-hidden shadow-2xl sm:h-auto h-[calc(100vh-80px)] sm:min-h-130 flex items-center text-white">
+        <section className="max-w-7xl mx-auto sm:px-6 sm:py-6">
+            <div className="relative sm:rounded-xl overflow-hidden shadow-2xl sm:h-auto h-[calc(100vh-80px)] sm:min-h-150 flex items-center text-white">
                 {/* Background Image with Overlay */}
                 <div className="absolute inset-0 z-0 overflow-hidden">
                     <div
