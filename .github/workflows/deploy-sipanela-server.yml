@@ -1,0 +1,40 @@
+name: Deploy ke SIPANELA Server
+
+on:
+  push:
+    branches:
+      - withBackend
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy ke sipanela-server via SSH
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          port: 22
+          script_stop: true
+          script: |
+            set -e
+
+            cd /home/sipanela/SIPANELA
+            git checkout withBackend
+            git pull origin withBackend
+
+            cd /home/sipanela/SIPANELA/backend
+            composer install --no-dev --optimize-autoloader
+            php artisan migrate --force
+            php artisan config:cache
+            php artisan route:cache
+
+            cd /home/sipanela/SIPANELA/frontend
+            npm ci || npm install
+            npm run build
+
+            sudo rsync -av /home/sipanela/SIPANELA/frontend/dist/ /var/www/html/
+            sudo chown -R www-data:www-data /var/www/html
+            sudo nginx -t && sudo systemctl reload nginx
