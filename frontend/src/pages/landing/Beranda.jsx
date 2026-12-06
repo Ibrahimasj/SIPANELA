@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+﻿import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import Footer from '../../components/common/Footer.jsx';
 import Navbar from '../../components/common/Navbar.jsx';
@@ -64,7 +64,7 @@ function HeroSection({ heroImages, activeImage, changeImage }) {
                             <Icon name="book-open" className="w-4 h-4 text-[#27AED2]" />
                             <span>Jelajahi Edukasi</span>
                         </a>
-                        <a href="https://sipanela.web.id/sipanela.apk?v=8" className="px-6 py-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/30 text-white font-medium text-sm flex items-center gap-2 shadow-lg transition-all">
+                        <a href="/sipanela.apk?v=9" className="px-6 py-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/30 text-white font-medium text-sm flex items-center gap-2 shadow-lg transition-all">
                             Download App
                         </a>
                     </div>
@@ -215,7 +215,7 @@ function EdukasiNarkobaSection({ educationImages }) {
                                 </p>
                             </div>
                             <div className="flex items-center gap-1.5 text-xs text-slate-500 bg-white px-3 py-1.5 rounded-lg border border-slate-200 self-start sm:self-auto shadow-xs">
-                                <span>⚖️</span>
+                                <span>âš–ï¸</span>
                                 <span>UU RI No. 35 Tahun 2009 Tentang Narkotika</span>
                             </div>
                         </div>
@@ -294,9 +294,9 @@ function EdukasiNarkobaSection({ educationImages }) {
                                 <div className="space-y-4">
                                     <div className="flex items-center justify-between">
                                         <span className="inline-flex items-center gap-1.5 bg-rose-50 text-rose-700 px-3 py-1 rounded-full text-xs font-semibold border border-rose-100">
-                                            <span>🚫</span> Dilarang Total & Pidana Berat
+                                            <span>ðŸš«</span> Dilarang Total & Pidana Berat
                                         </span>
-                                        <span className="text-rose-500 text-sm font-bold">⚠️</span>
+                                        <span className="text-rose-500 text-sm font-bold">âš ï¸</span>
                                     </div>
                                     <div>
                                         <h5 className="text-lg font-bold text-slate-900 leading-snug">
@@ -308,7 +308,7 @@ function EdukasiNarkobaSection({ educationImages }) {
                                     </div>
                                     <div className="bg-slate-50 rounded-xl p-3.5 border border-slate-100 space-y-1">
                                         <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
-                                            <span>📄</span> <span>Contoh Zat:</span>
+                                            <span>ðŸ“„</span> <span>Contoh Zat:</span>
                                         </div>
                                         <p className="text-slate-600 text-xs leading-relaxed pl-5">
                                             Ganja (Cannabis), Sabu (Metamfetamin), Ekstasi (MDMA), Kokain.
@@ -316,7 +316,7 @@ function EdukasiNarkobaSection({ educationImages }) {
                                     </div>
                                     <div className="bg-rose-50/50 rounded-xl p-3.5 border border-rose-100/60 space-y-1">
                                         <div className="flex items-center gap-1.5 text-xs font-bold text-rose-800">
-                                            <span>⚡</span> <span>Efek Utama:</span>
+                                            <span>âš¡</span> <span>Efek Utama:</span>
                                         </div>
                                         <p className="text-rose-900/80 text-xs leading-relaxed pl-5">
                                             Halusinasi akut, adiksi instan, kerusakan sel otak permanen.
@@ -334,9 +334,9 @@ function EdukasiNarkobaSection({ educationImages }) {
                                 <div className="space-y-4">
                                     <div className="flex items-center justify-between">
                                         <span className="inline-flex items-center gap-1.5 bg-amber-50 text-amber-700 px-3 py-1 rounded-full text-xs font-semibold border border-amber-100">
-                                            <span>💊</span> Medis Ketat / Resep Khusus
+                                            <span>ðŸ’Š</span> Medis Ketat / Resep Khusus
                                         </span>
-                                        <span className="text-amber-500 text-sm font-bold">🏛️</span>
+                                        <span className="text-amber-500 text-sm font-bold">ðŸ›ï¸</span>
                                     </div>
                                     <div>
                                         <h5 className="text-lg font-bold text-slate-900 leading-snug">
@@ -348,7 +348,7 @@ function EdukasiNarkobaSection({ educationImages }) {
                                     </div>
                                     <div className="bg-slate-50 rounded-xl p-3.5 border border-slate-100 space-y-1">
                                         <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
-                                            <span>📄</span> <span>Contoh Zat:</span>
+                                            <span>ðŸ“„</span> <span>Contoh Zat:</span>
                                         </div>
                                         <p className="text-slate-600 text-xs leading-relaxed pl-5">
                                             Morfin, Petidin, Metadon, Fentanil.
@@ -356,7 +356,7 @@ function EdukasiNarkobaSection({ educationImages }) {
                                     </div>
                                     <div className="bg-amber-50/50 rounded-xl p-3.5 border border-amber-100/60 space-y-1">
                                         <div className="flex items-center gap-1.5 text-xs font-bold text-amber-800">
-                                            <span>⚡</span> <span>Efek Utama:</span>
+                                            <span>âš¡</span> <span>Efek Utama:</span>
                                         </div>
                                         <p className="text-amber-900/80 text-xs leading-relaxed pl-5">
                                             Pereda nyeri ekstrem, depresi pernapasan parah jika disalahgunakan.
@@ -374,9 +374,9 @@ function EdukasiNarkobaSection({ educationImages }) {
                                 <div className="space-y-4">
                                     <div className="flex items-center justify-between">
                                         <span className="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full text-xs font-semibold border border-emerald-100">
-                                            <span>🌿</span> Terapi Medis Luas
+                                            <span>ðŸŒ¿</span> Terapi Medis Luas
                                         </span>
-                                        <span className="text-emerald-500 text-sm font-bold">🏥</span>
+                                        <span className="text-emerald-500 text-sm font-bold">ðŸ¥</span>
                                     </div>
                                     <div>
                                         <h5 className="text-lg font-bold text-slate-900 leading-snug">
@@ -388,7 +388,7 @@ function EdukasiNarkobaSection({ educationImages }) {
                                     </div>
                                     <div className="bg-slate-50 rounded-xl p-3.5 border border-slate-100 space-y-1">
                                         <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
-                                            <span>📄</span> <span>Contoh Zat:</span>
+                                            <span>ðŸ“„</span> <span>Contoh Zat:</span>
                                         </div>
                                         <p className="text-slate-600 text-xs leading-relaxed pl-5">
                                             Kodein, Buprenorfin, Etilmorfin.
@@ -396,7 +396,7 @@ function EdukasiNarkobaSection({ educationImages }) {
                                     </div>
                                     <div className="bg-sky-50/50 rounded-xl p-3.5 border border-sky-100/60 space-y-1">
                                         <div className="flex items-center gap-1.5 text-xs font-bold text-sky-800">
-                                            <span>⚡</span> <span>Efek Utama:</span>
+                                            <span>âš¡</span> <span>Efek Utama:</span>
                                         </div>
                                         <p className="text-sky-900/80 text-xs leading-relaxed pl-5">
                                             Pereda batuk dan nyeri sedang, tetap berisiko ketergantungan fisik.
@@ -440,7 +440,7 @@ function EdukasiNarkobaSection({ educationImages }) {
                                     <div>
                                         <h5 className="text-base font-bold text-slate-900">Penguatan Diri & Mental</h5>
                                         <p className="mt-1 text-xs text-slate-600 leading-relaxed">Kenali risiko narkoba bagi kesehatan dan masa depan. Kelola stres dengan aktivitas produktif, olahraga, serta hobi positif.</p>
-                                        <p className="mt-1 text-xs text-slate-600 leading-relaxed"><span className="text-sky-600 font-medium">Tips Tangguh:</span> Katakan “tidak” secara tegas pada tawaran zat terlarang.</p>
+                                        <p className="mt-1 text-xs text-slate-600 leading-relaxed"><span className="text-sky-600 font-medium">Tips Tangguh:</span> Katakan â€œtidakâ€ secara tegas pada tawaran zat terlarang.</p>
                                     </div>
                                 </article>
                                 <article className="flex items-start gap-4">
@@ -472,7 +472,7 @@ function EdukasiNarkobaSection({ educationImages }) {
                                 </p>
                             </div>
                             <div className="flex items-center gap-1.5 text-xs text-slate-500 bg-white px-3 py-1.5 rounded-lg border border-slate-200 self-start sm:self-auto shadow-xs">
-                                <span>🛡️</span>
+                                <span>ðŸ›¡ï¸</span>
                                 <span>Protokol Terpadu Satgas P4GN POLINELA</span>
                             </div>
                         </div>
@@ -481,7 +481,7 @@ function EdukasiNarkobaSection({ educationImages }) {
                         <div className="bg-[#0B3C65] rounded-2xl p-6 sm:p-8 text-white shadow-md relative overflow-hidden flex flex-col md:flex-row md:items-center md:justify-between gap-6">
                             <div className="space-y-2 relative z-10">
                                 <div className="inline-flex items-center gap-1.5 bg-white/10 text-white px-3 py-1 rounded-full text-xs font-medium border border-white/10 backdrop-blur-xs">
-                                    <span>🛡️</span>
+                                    <span>ðŸ›¡ï¸</span>
                                     <span>Protokol Satgas Anti - Narkoba Polinela</span>
                                 </div>
                                 <h4 className="text-xl sm:text-2xl font-bold tracking-tight">
@@ -522,11 +522,11 @@ function EdukasiNarkobaSection({ educationImages }) {
                                     </div>
                                     <div className="space-y-3 text-slate-600 text-xs leading-relaxed">
                                         <div className="flex items-start gap-2">
-                                            <span className="text-emerald-600 font-bold mt-0.5">✔</span>
+                                            <span className="text-emerald-600 font-bold mt-0.5">âœ”</span>
                                             <p>Kenali risiko fatal narkoba bagi masa depan, kesehatan fisik, dan kestabilan mental.</p>
                                         </div>
                                         <div className="flex items-start gap-2">
-                                            <span className="text-emerald-600 font-bold mt-0.5">✔</span>
+                                            <span className="text-emerald-600 font-bold mt-0.5">âœ”</span>
                                             <p>Kelola beban stres akademik dengan aktivitas produktif, olahraga, dan hobi positif.</p>
                                         </div>
                                     </div>
@@ -557,11 +557,11 @@ function EdukasiNarkobaSection({ educationImages }) {
                                     </div>
                                     <div className="space-y-3 text-slate-600 text-xs leading-relaxed">
                                         <div className="flex items-start gap-2">
-                                            <span className="text-emerald-600 font-bold mt-0.5">✔</span>
+                                            <span className="text-emerald-600 font-bold mt-0.5">âœ”</span>
                                             <p>Hindari pergaulan yang mentolerir atau menormalisasi konsumsi zat terlarang.</p>
                                         </div>
                                         <div className="flex items-start gap-2">
-                                            <span className="text-emerald-600 font-bold mt-0.5">✔</span>
+                                            <span className="text-emerald-600 font-bold mt-0.5">âœ”</span>
                                             <p>Bangun lingkaran pertemanan positif dan saling mengingatkan nilai integritas kampus.</p>
                                         </div>
                                     </div>
@@ -592,11 +592,11 @@ function EdukasiNarkobaSection({ educationImages }) {
                                     </div>
                                     <div className="space-y-3 text-slate-600 text-xs leading-relaxed">
                                         <div className="flex items-start gap-2">
-                                            <span className="text-emerald-600 font-bold mt-0.5">✔</span>
+                                            <span className="text-emerald-600 font-bold mt-0.5">âœ”</span>
                                             <p>Ikuti kegiatan sosialisasi, seminar P4GN, dan tes skrining berkala kampus POLINELA.</p>
                                         </div>
                                         <div className="flex items-start gap-2">
-                                            <span className="text-emerald-600 font-bold mt-0.5">✔</span>
+                                            <span className="text-emerald-600 font-bold mt-0.5">âœ”</span>
                                             <p>Laporkan segera setiap indikasi peredaran mencurigakan melalui kanal SIPANELA secara rahasia & aman.</p>
                                         </div>
                                     </div>
@@ -683,7 +683,7 @@ function EdukasiNarkobaSection({ educationImages }) {
                         <div className="bg-[#0B3C65] rounded-2xl p-6 sm:p-8 text-white shadow-md relative overflow-hidden flex flex-col md:flex-row md:items-center md:justify-between gap-6">
                             <div className="space-y-2 relative z-10">
                                 <div className="inline-flex items-center gap-1.5 bg-white/10 text-white px-3 py-1 rounded-full text-xs font-medium border border-white/10 backdrop-blur-xs">
-                                    <span>🔒</span>
+                                    <span>ðŸ”’</span>
                                     <span>100% Terenkripsi & Anonim</span>
                                 </div>
                                 <h4 className="text-xl sm:text-2xl font-bold tracking-tight">
@@ -696,7 +696,7 @@ function EdukasiNarkobaSection({ educationImages }) {
 
                             <div className="flex flex-wrap items-center gap-2 relative z-10">
                                 <button className="bg-sky-500 hover:bg-sky-600 text-white px-4 py-2 rounded-xl text-xs font-medium transition-all shadow-sm">
-                                    💬 Konsultasi Cepat
+                                    ðŸ’¬ Konsultasi Cepat
                                 </button>
                             </div>
                         </div>
@@ -710,7 +710,7 @@ function EdukasiNarkobaSection({ educationImages }) {
                                         <span className="bg-rose-50 text-rose-700 px-3 py-1 rounded-full text-xs font-semibold border border-rose-100">
                                             KRITIS
                                         </span>
-                                        <span className="text-rose-500">🩺</span>
+                                        <span className="text-rose-500">ðŸ©º</span>
                                     </div>
                                     <div>
                                         <h5 className="text-lg font-bold text-slate-900 leading-snug">
@@ -721,19 +721,19 @@ function EdukasiNarkobaSection({ educationImages }) {
                                     <div className="space-y-3">
                                         <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-100 space-y-1">
                                             <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
-                                                <span>👁️</span> <span>Mata merah & pupil abnormal</span>
+                                                <span>ðŸ‘ï¸</span> <span>Mata merah & pupil abnormal</span>
                                             </div>
                                             <p className="text-slate-600 text-xs pl-6">Perubahan drastis pada ukuran pupil mata.</p>
                                         </div>
                                         <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-100 space-y-1">
                                             <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
-                                                <span>⚡</span> <span>Penurunan fisik & tremor</span>
+                                                <span>âš¡</span> <span>Penurunan fisik & tremor</span>
                                             </div>
                                             <p className="text-slate-600 text-xs pl-6">Berat badan merosot cepat serta gemetar tidak wajar.</p>
                                         </div>
                                         <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-100 space-y-1">
                                             <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
-                                                <span>🌙</span> <span>Wajah pucat & pola tidur kacau</span>
+                                                <span>ðŸŒ™</span> <span>Wajah pucat & pola tidur kacau</span>
                                             </div>
                                             <p className="text-slate-600 text-xs pl-6">Insomnia parah bergantian dengan lemas berkepanjangan.</p>
                                         </div>
@@ -748,7 +748,7 @@ function EdukasiNarkobaSection({ educationImages }) {
                                         <span className="bg-sky-50 text-sky-700 px-3 py-1 rounded-full text-xs font-semibold border border-sky-100">
                                             SOSIAL
                                         </span>
-                                        <span className="text-sky-500">🧠</span>
+                                        <span className="text-sky-500">ðŸ§ </span>
                                     </div>
                                     <div>
                                         <h5 className="text-lg font-bold text-slate-900 leading-snug">
@@ -759,19 +759,19 @@ function EdukasiNarkobaSection({ educationImages }) {
                                     <div className="space-y-3">
                                         <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-100 space-y-1">
                                             <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
-                                                <span>🚫</span> <span>Menarik diri & membolos</span>
+                                                <span>ðŸš«</span> <span>Menarik diri & membolos</span>
                                             </div>
                                             <p className="text-slate-600 text-xs pl-6">Meninggalkan pergaulan kampus dan absensi melonjak.</p>
                                         </div>
                                         <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-100 space-y-1">
                                             <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
-                                                <span>🛡️</span> <span>Sikap sangat tertutup</span>
+                                                <span>ðŸ›¡ï¸</span> <span>Sikap sangat tertutup</span>
                                             </div>
                                             <p className="text-slate-600 text-xs pl-6">Menghindar saat diajak interaksi dan defensif berlebihan.</p>
                                         </div>
                                         <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-100 space-y-1">
                                             <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
-                                                <span>💢</span> <span>Fluktuasi emosi drastis</span>
+                                                <span>ðŸ’¢</span> <span>Fluktuasi emosi drastis</span>
                                             </div>
                                             <p className="text-slate-600 text-xs pl-6">Mudah tersinggung, agresif tiba-tiba, atau tampak sangat cemas tanpa alasan.</p>
                                         </div>
@@ -843,7 +843,7 @@ function EdukasiNarkobaSection({ educationImages }) {
                                 </p>
                             </div>
                             <div className="flex items-center gap-1.5 text-xs text-slate-500 bg-white px-3 py-1.5 rounded-lg border border-slate-200 self-start sm:self-auto shadow-xs">
-                                <span>⚖️</span>
+                                <span>âš–ï¸</span>
                                 <span>UU No. 35/2009 & Tata Tertib Mahasiswa POLINELA</span>
                             </div>
                         </div>
@@ -852,7 +852,7 @@ function EdukasiNarkobaSection({ educationImages }) {
                         <div className="bg-[#0B3C65] rounded-2xl p-6 sm:p-8 text-white shadow-md relative overflow-hidden flex flex-col md:flex-row md:items-center md:justify-between gap-6">
                             <div className="space-y-2 relative z-10">
                                 <div className="inline-flex items-center gap-1.5 bg-white/10 text-white px-3 py-1 rounded-full text-xs font-medium border border-white/10 backdrop-blur-xs">
-                                    <span>⚠️</span>
+                                    <span>âš ï¸</span>
                                     <span>Konsekuensi Nyata & Fatal</span>
                                 </div>
                                 <h4 className="text-xl sm:text-2xl font-bold tracking-tight">
@@ -891,11 +891,11 @@ function EdukasiNarkobaSection({ educationImages }) {
                                     </div>
                                     <div className="space-y-3 text-slate-600 text-xs leading-relaxed">
                                         <div className="flex items-start gap-2">
-                                            <span className="text-rose-500 font-bold mt-0.5">✖</span>
+                                            <span className="text-rose-500 font-bold mt-0.5">âœ–</span>
                                             <p>Kerusakan sel saraf otak permanen yang menurunkan daya kognitif, daya ingat, dan konsentrasi belajar.</p>
                                         </div>
                                         <div className="flex items-start gap-2">
-                                            <span className="text-rose-500 font-bold mt-0.5">✖</span>
+                                            <span className="text-rose-500 font-bold mt-0.5">âœ–</span>
                                             <p>Gangguan fungsi kardiovaskular, risiko gagal jantung akut, serta potensi fatal overdosis mendadak.</p>
                                         </div>
                                     </div>
@@ -924,11 +924,11 @@ function EdukasiNarkobaSection({ educationImages }) {
                                     </div>
                                     <div className="space-y-3 text-slate-600 text-xs leading-relaxed">
                                         <div className="flex items-start gap-2">
-                                            <span className="text-rose-500 font-bold mt-0.5">✖</span>
+                                            <span className="text-rose-500 font-bold mt-0.5">âœ–</span>
                                             <p>Depresi berat, kecemasan akut, paranoid tidak beralasan, serta risiko episode psikosis halusinatif.</p>
                                         </div>
                                         <div className="flex items-start gap-2">
-                                            <span className="text-rose-500 font-bold mt-0.5">✖</span>
+                                            <span className="text-rose-500 font-bold mt-0.5">âœ–</span>
                                             <p>Perubahan kepribadian ekstrem, hilangnya motivasi belajar, dan apatis terhadap masa depan diri.</p>
                                         </div>
                                     </div>
@@ -957,11 +957,11 @@ function EdukasiNarkobaSection({ educationImages }) {
                                     </div>
                                     <div className="space-y-3 text-slate-600 text-xs leading-relaxed">
                                         <div className="flex items-start gap-2">
-                                            <span className="text-rose-500 font-bold mt-0.5">✖</span>
+                                            <span className="text-rose-500 font-bold mt-0.5">âœ–</span>
                                             <p>Ancaman pidana penjara 4 hingga 20 tahun atau seumur hidup berdasarkan regulasi UU RI No. 35 Tahun 2009.</p>
                                         </div>
                                         <div className="flex items-start gap-2">
-                                            <span className="text-rose-500 font-bold mt-0.5">✖</span>
+                                            <span className="text-rose-500 font-bold mt-0.5">âœ–</span>
                                             <p>Pencabutan status mahasiswa (Drop Out secara tidak hormat), pencabutan beasiswa, dan catatan kriminal permanen di SKCK.</p>
                                         </div>
                                     </div>

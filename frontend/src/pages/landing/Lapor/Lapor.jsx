@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+﻿import { useRef, useState } from 'react';
 import Footer from '../../../components/common/Footer.jsx';
 import Navbar from '../../../components/common/Navbar.jsx';
 import Step1 from './Step1.jsx';
@@ -7,6 +7,7 @@ import Step3 from './Step3.jsx';
 import Step4 from './Step4.jsx';
 import Toast from '../../../components/common/Toast.jsx';
 import { createReport } from '../../../services/reportService.js';
+import { isHeicFile, normalizeImageFile } from '../../../utils/heicConverter.js';
 
 const getNow = () => {
   const now = new Date();
@@ -36,7 +37,7 @@ export default function Lapor() {
     });
     const fileInputRef = useRef(null);
 
-    const selectFile = (file) => {
+    const selectFile = async (file) => {
         if (!file) return;
 
         const allowedTypes = ['image/jpeg', 'image/png', 'image/heic', 'image/heif'];
@@ -52,6 +53,24 @@ export default function Lapor() {
         }
 
         setFileError('');
+
+        if (isHeicFile(file)) {
+            setSelectedFile({ name: `Mengonversi ${file.name} ke JPG...` });
+            try {
+                const convertedFile = await normalizeImageFile(file);
+                if (convertedFile.size > 10 * 1024 * 1024) {
+                    setSelectedFile(null);
+                    setFileError('Ukuran file hasil konversi melebihi 10 MB.');
+                    return;
+                }
+                setSelectedFile(convertedFile);
+            } catch {
+                setSelectedFile(null);
+                setFileError('Gagal mengonversi gambar HEIC/HEIF. Silakan coba gambar lain.');
+            }
+            return;
+        }
+
         setSelectedFile(file);
     };
 
@@ -72,6 +91,10 @@ export default function Lapor() {
         event.preventDefault();
 
         if (step === 1) {
+            if (selectedFile && !(selectedFile instanceof File)) {
+                setFileError('Tunggu proses konversi file HEIC selesai terlebih dahulu.');
+                return;
+            }
             setStep(2);
         } else if (step === 2) {
             setStep(3);
