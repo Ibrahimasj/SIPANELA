@@ -31,12 +31,14 @@ jobs:
           npm ci
           npm run build
 
-      - name: Upload hasil build (dist/) ke cPanel via FTP
+      - name: Upload hasil build (dist/) ke cPanel via FTPS
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          security: loose
           local-dir: ./frontend/dist/
           server-dir: ./
           dangerous-clean-slate: false
