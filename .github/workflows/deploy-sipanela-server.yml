@@ -17,7 +17,7 @@ jobs:
 
           cd /home/sipanela/SIPANELA
           git fetch origin
-          git checkout ${GITHUB_REF_NAME}
+          git checkout -B ${GITHUB_REF_NAME} origin/${GITHUB_REF_NAME}
           git pull origin ${GITHUB_REF_NAME}
 
           cd /home/sipanela/SIPANELA/backend
