@@ -41,12 +41,12 @@ class ReportController extends Controller
             ->get();
 
         return ApiResponse::success(
-            ['reports' => $reports->map(fn (Laporan $report): array => $this->reportPayload($report))],
+            ['reports' => $reports->map(fn (Laporan$report): array => $this->reportPayload($report))],
             'Data laporan berhasil diambil.',
         );
     }
 
-    public function show(Request $request, int $report): JsonResponse
+    public function show(Request $request, int$report): JsonResponse
     {
         $report = $this->visibleReportsQuery($request)
             ->with([
@@ -80,10 +80,10 @@ class ReportController extends Controller
         ], 'Data petugas berhasil diambil.');
     }
 
-    public function update(Request $request, int $report): JsonResponse
+    public function update(Request $request, int$report): JsonResponse
     {
-        $user = $request->user();
-        $report = $this->visibleReportsQuery($request)->findOrFail($report);
+        $user =$request->user();
+        $report =$this->visibleReportsQuery($request)->findOrFail($report);
 
         $rules = [
             'status' => ['sometimes', 'required', Rule::in(['menunggu', 'diverifikasi', 'investigasi', 'selesai', 'ditolak'])],
@@ -91,7 +91,7 @@ class ReportController extends Controller
             'hasil_akhir' => ['sometimes', 'nullable', 'string', 'max:5000'],
         ];
 
-        $rules['id_petugas'] = $user->role === 'superadmin'
+        $rules['id_petugas'] =$user->role === 'superadmin'
             ? ['sometimes', 'nullable', 'integer', Rule::exists('users', 'id_users')->where('role', 'petugas')]
             : ['prohibited'];
 
@@ -100,13 +100,13 @@ class ReportController extends Controller
             return ApiResponse::error('Tidak ada perubahan yang dikirim.', null, 422);
         }
 
-        $wasAssignedTo = $report->id_petugas;
+        $wasAssignedTo =$report->id_petugas;
         $report->fill($validated)->save();
 
         if (array_key_exists('id_petugas', $validated)
             && $validated['id_petugas']
-            && (int) $validated['id_petugas'] !== (int) $wasAssignedTo) {
-            $ticketNumber = 'SPN-'.str_pad((string) $report->id_laporan, 6, '0', STR_PAD_LEFT);
+            && (int) $validated['id_petugas'] !== (int)$wasAssignedTo) {
+            $ticketNumber = 'SPN-'.str_pad((string)$report->id_laporan, 6, '0', STR_PAD_LEFT);
             Notifikasi::query()->create([
                 'id_users' => $validated['id_petugas'],
                 'id_laporan' => $report->id_laporan,
@@ -142,8 +142,7 @@ class ReportController extends Controller
             ->latest('tanggal_laporan')
             ->get();
 
-        $report = $reports->first();
-        $summary = [
+        $report = $reports->first();$summary = [
             'total' => $reports->count(),
             'in_process' => $reports->whereIn('status', ['menunggu', 'diverifikasi', 'investigasi'])->count(),
             'completed' => $reports->where('status', 'selesai')->count(),
@@ -151,7 +150,7 @@ class ReportController extends Controller
 
         return ApiResponse::success([
             'summary' => $summary,
-            'reports' => $reports->map(fn (Laporan $item): array => [
+            'reports' => $reports->map(fn (Laporan$item): array => [
                 'id_laporan' => $item->id_laporan,
                 'kategori' => $item->jenis->nama_jenis,
                 'status' => $item->status,
@@ -176,10 +175,9 @@ class ReportController extends Controller
         ], 'Status laporan berhasil diambil.');
     }
 
-    public function showEvidence(Request $request, int $evidence): StreamedResponse
+    public function showEvidence(Request $request, int$evidence): StreamedResponse
     {
-        $user = $request->user();
-        $file = BuktiPendukung::query()
+        $user = $request->user();$file = BuktiPendukung::query()
             ->whereKey($evidence)
             ->whereHas('laporan', function (Builder $query) use ($user): void {
                 if ($user->role === 'superadmin') {
@@ -187,20 +185,19 @@ class ReportController extends Controller
                 }
 
                 $query->where(
-                    $user->role === 'petugas' ? 'id_petugas' : 'id_user',
-                    $user->getKey(),
+                    $user->role === 'petugas' ? 'id_petugas' : 'id_user',$user->getKey(),
                 );
             })
             ->firstOrFail();
 
         abort_unless(Storage::disk('local')->exists($file->file_path), 404);
 
-        return MediaResponse::fromLocalDisk($request, $file->file_path, noStore: true);
+        return MediaResponse::fromLocalDisk($request,$file->file_path, noStore: true);
     }
 
     public function store(Request $request): JsonResponse
     {
-        $validated = $request->validate([
+        $validated =$request->validate([
             'category' => ['required', 'string', 'exists:jenis_laporan,nama_jenis'],
             'description' => ['required', 'string', 'max:2000'],
             'dateTime' => ['required', 'date'],
@@ -212,12 +209,10 @@ class ReportController extends Controller
         $jenis = JenisLaporan::query()
             ->where('nama_jenis', $validated['category'])
             ->firstOrFail();
-        $userId = $request->user()->getKey();
-        $storedPath = null;
+        $userId = $request->user()->getKey();$storedPath = null;
 
         try {
-            $report = DB::transaction(function () use ($request, $validated, $jenis, $userId, &$storedPath): Laporan {
-                $report = Laporan::query()->create([
+            $report = DB::transaction(function () use ($request,$validated, $jenis,$userId, &$storedPath): Laporan {$report = Laporan::query()->create([
                     'id_user' => $userId,
                     'id_jenis' => $jenis->id_jenis,
                     'deskripsi_kejadian' => $validated['description'],
@@ -228,9 +223,7 @@ class ReportController extends Controller
                     'tanggal_laporan' => now(),
                 ]);
 
-                if ($request->hasFile('attachment')) {
-                    $file = $request->file('attachment');
-                    $storedPath = $this->storeEvidence($file);
+                if ($request->hasFile('attachment')) {$file = $request->file('attachment');$storedPath = $this->storeEvidence($file);
 
                     BuktiPendukung::query()->create([
                         'id_laporan' => $report->id_laporan,
@@ -239,7 +232,7 @@ class ReportController extends Controller
                     ]);
                 }
 
-                $ticketNumber = 'SPN-'.str_pad((string) $report->id_laporan, 6, '0', STR_PAD_LEFT);
+                $ticketNumber = 'SPN-'.str_pad((string)$report->id_laporan, 6, '0', STR_PAD_LEFT);
                 $notifications = [[
                     'id_users' => $userId,
                     'id_laporan' => $report->id_laporan,
@@ -286,10 +279,10 @@ class ReportController extends Controller
         $extension = strtolower($file->getClientOriginalExtension());
 
         if (in_array($extension, ['heic', 'heif'], true)) {
-            return $this->storeHeicEvidenceAsJpeg($file, $extension);
+            return $this->storeHeicEvidenceAsJpeg($file,$extension);
         }
 
-        $storedPath = $file->storeAs(
+        $storedPath =$file->storeAs(
             'reports/evidence',
             Str::uuid().'.'.$file->extension(),
             'local',
@@ -302,34 +295,37 @@ class ReportController extends Controller
         return $storedPath;
     }
 
-    private function storeHeicEvidenceAsJpeg(UploadedFile $file, string $extension): string
+    private function storeHeicEvidenceAsJpeg(UploadedFile $file, string$extension): string
     {
-        if (!extension_loaded('imagick')) {
-            throw new RuntimeException('Imagick is required to convert HEIC/HEIF evidence.');
-        }
+        if (!extension_loaded('imagick') || Imagick::queryFormats(strtoupper($extension)) === []) {
+            $fallbackPath =$file->storeAs(
+                'reports/evidence',
+                Str::uuid().'.'.$extension,
+                'local',
+            );
 
-        if (Imagick::queryFormats(strtoupper($extension)) === []) {
-            throw new RuntimeException('Imagick does not support the uploaded HEIC/HEIF format.');
+            if (!$fallbackPath) {
+                throw new RuntimeException('Lampiran laporan gagal disimpan.');
+            }
+
+            return $fallbackPath;
         }
 
         $image = new Imagick();
 
         try {
             $image->readImage($file->getRealPath().'[0]');
-            $image->setImageFormat('jpeg');
-            $image->setImageCompression(Imagick::COMPRESSION_JPEG);
-            $image->setImageCompressionQuality(85);
-            $image->stripImage();
+            $image->setImageFormat('jpeg');$image->setImageCompression(Imagick::COMPRESSION_JPEG);
+            $image->setImageCompressionQuality(85);$image->stripImage();
 
-            $jpegContent = $image->getImageBlob();
+            $jpegContent =$image->getImageBlob();
             if ($jpegContent === '') {
                 throw ValidationException::withMessages([
                     'attachment' => 'Foto HEIC/HEIF tidak dapat dibuka atau dikonversi.',
                 ]);
             }
 
-            $storedPath = 'reports/evidence/'.Str::uuid().'.jpg';
-            $stored = Storage::disk('local')->put($storedPath, $jpegContent);
+            $storedPath = 'reports/evidence/'.Str::uuid().'.jpg';$stored = Storage::disk('local')->put($storedPath,$jpegContent);
 
             if (!$stored) {
                 Storage::disk('local')->delete($storedPath);
@@ -379,12 +375,12 @@ class ReportController extends Controller
 
     private function visibleReportsQuery(Request $request): Builder
     {
-        $user = $request->user();
+        $user =$request->user();
         abort_unless(in_array($user->role, ['superadmin', 'petugas'], true), 403);
 
         $query = Laporan::query();
         if ($user->role === 'petugas') {
-            $query->where('id_petugas', $user->getKey());
+            $query->where('id_petugas',$user->getKey());
         }
 
         return $query;
@@ -402,17 +398,4 @@ class ReportController extends Controller
             'waktu' => $report->tanggal_laporan->toIso8601String(),
             'waktu_kejadian' => $report->waktu_kejadian->toIso8601String(),
             'deskripsi_kejadian' => $report->deskripsi_kejadian,
-            'status' => $report->status,
-            'id_petugas' => $report->id_petugas,
-            'petugas' => $report->petugas?->name ?: $report->petugas?->username,
-            'detail' => $report->catatan_penanganan,
-            'hasilAkhir' => $report->hasil_akhir,
-            'bukti_pendukung_count' => $report->bukti_pendukung_count,
-            'bukti_pendukung' => $report->buktiPendukung
-                ->map(fn (BuktiPendukung $evidence): array => [
-                    'id_bukti' => $evidence->id_bukti,
-                ])
-                ->values(),
-        ];
-    }
-}
+            'status' => $report->status
