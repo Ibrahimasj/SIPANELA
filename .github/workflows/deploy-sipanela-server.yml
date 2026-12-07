@@ -17,8 +17,8 @@ jobs:
 
           cd /home/sipanela/SIPANELA
           git fetch origin
-          git checkout -B ${GITHUB_REF_NAME} origin/${GITHUB_REF_NAME}
-          git pull origin ${GITHUB_REF_NAME}
+          git checkout -f -B ${GITHUB_REF_NAME} origin/${GITHUB_REF_NAME}
+          git reset --hard origin/${GITHUB_REF_NAME}
 
           cd /home/sipanela/SIPANELA/backend
           composer install --no-dev --optimize-autoloader
