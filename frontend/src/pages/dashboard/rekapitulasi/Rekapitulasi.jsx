@@ -7,25 +7,6 @@ import Icon from '../../../components/common/Icon';
 import { getIncomingReports } from '../../../services/reportService.js';
 import { openBeritaAcara, exportRekapitulasi} from './rekapitulasiExport.js';
 
-function formatExportDate(value) {
-    if (!value) return '-';
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return value;
-
-    return new Intl.DateTimeFormat('id-ID', {
-        dateStyle: 'short',
-        timeStyle: 'short',
-        timeZone: 'Asia/Jakarta',
-    }).format(date);
-}
-
-function formatSignaturePlaceDate() {
-    return new Intl.DateTimeFormat('id-ID', {
-        dateStyle: 'long',
-        timeZone: 'Asia/Jakarta',
-    }).format(new Date());
-}
-
 export default function Rekapitulasi() {
     const [allReports, setAllReports] = useState([]);
     const [startDate, setStartDate] = useState('');
@@ -119,7 +100,7 @@ export default function Rekapitulasi() {
             <div className="space-y-5">
                 <div>
                     <h2 className="text-2xl font-bold tracking-tight text-[#0B3C65]">Rekapitulasi</h2>
-                    <p className="mt-1 text-xs text-[#8292a5]">Rekapitulasi laporan di lingkungan kampus</p>
+                    <p className="mt-1 text-sm text-slate-600">Rekapitulasi laporan di lingkungan kampus</p>
                 </div>
 
                 <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
