@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import heic2any from 'heic2any';
 import Footer from '../../../components/common/Footer.jsx';
 import Navbar from '../../../components/common/Navbar.jsx';
 import Step1 from './Step1.jsx';
@@ -14,6 +15,31 @@ const getNow = () => {
   return now.toISOString().slice(0, 16);
 };
 
+async function convertHeicToJpeg(file) {
+    const fileExtension = file.name.split('.').pop()?.toLowerCase();
+    const isHeic =
+        ['image/heic', 'image/heif'].includes(file.type.toLowerCase()) ||
+        ['heic', 'heif'].includes(fileExtension);
+
+    if (!isHeic) {
+        return file;
+    }
+
+    const convertedBlob = await heic2any({
+        blob: file,
+        toType: 'image/jpeg',
+        quality: 0.85,
+    });
+
+    const singleBlob = Array.isArray(convertedBlob) ? convertedBlob[0] : convertedBlob;
+    const jpegFileName = file.name.replace(/\.(heic|heif)$/i, '.jpg');
+
+    return new File([singleBlob], jpegFileName, {
+        type: 'image/jpeg',
+        lastModified: Date.now(),
+    });
+}
+
 export default function Lapor() {
     const [step, setStep] = useState(1);
     const [description, setDescription] = useState('');
@@ -22,6 +48,7 @@ export default function Lapor() {
     const [selectedFile, setSelectedFile] = useState(null);
     const [fileError, setFileError] = useState('');
     const [isDragging, setIsDragging] = useState(false);
+    const [isConvertingFile, setIsConvertingFile] = useState(false);
     const [zone, setZone] = useState('');
     const [specificLocation, setSpecificLocation] = useState('');
     const [agreedToAccuracy, setAgreedToAccuracy] = useState(false);
@@ -36,7 +63,7 @@ export default function Lapor() {
     });
     const fileInputRef = useRef(null);
 
-    const selectFile = (file) => {
+    const selectFile = async (file) => {
         if (!file) return;
 
         const allowedTypes = ['image/jpeg', 'image/png', 'image/heic', 'image/heif'];
@@ -52,7 +79,22 @@ export default function Lapor() {
         }
 
         setFileError('');
-        setSelectedFile(file);
+        setIsConvertingFile(true);
+
+        try {
+            const processedFile = await convertHeicToJpeg(file);
+            if (processedFile.size > 10 * 1024 * 1024) {
+                setFileError('Ukuran file hasil konversi melebihi 10 MB.');
+                setSelectedFile(null);
+                return;
+            }
+            setSelectedFile(processedFile);
+        } catch {
+            setFileError('Foto HEIC/HEIF gagal diproses. Silakan pilih foto JPG atau PNG.');
+            setSelectedFile(null);
+        } finally {
+            setIsConvertingFile(false);
+        }
     };
 
     const clearDraft = () => {
@@ -70,6 +112,10 @@ export default function Lapor() {
 
     const handleSubmit = async (event) => {
         event.preventDefault();
+
+        if (isConvertingFile) {
+            return;
+        }
 
         if (step === 1) {
             setStep(2);
