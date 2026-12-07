@@ -16,7 +16,7 @@ class ConditionalApiResponse
             $cacheControl = $request->user() ? 'private, no-cache' : 'no-cache';
             $requestEtags = $request->getETags();
 
-            if (! in_array('*', $requestEtags, true) && in_array($etag, $requestEtags, true)) {
+            if (! in_array('*', $requestEtags, true) && (in_array($etag, $requestEtags, true) || in_array('W/' . $etag, $requestEtags, true))) {
                 return response('', 304, [
                     'ETag' => $etag,
                     'Cache-Control' => $cacheControl,

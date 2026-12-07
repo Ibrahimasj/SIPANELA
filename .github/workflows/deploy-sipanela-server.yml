@@ -1,0 +1,35 @@
+name: Deploy ke SIPANELA Server
+
+on:
+  push:
+    branches:
+      - withBackend
+      - withBackendCache
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+    steps:
+      - name: Update & Build SIPANELA di VM VirtualBox
+        run: |
+          set -e
+
+          cd /home/sipanela/SIPANELA
+          git fetch origin
+          git checkout -B ${GITHUB_REF_NAME} origin/${GITHUB_REF_NAME}
+          git pull origin ${GITHUB_REF_NAME}
+
+          cd /home/sipanela/SIPANELA/backend
+          composer install --no-dev --optimize-autoloader
+          php artisan migrate --force
+          php artisan config:cache
+          php artisan route:cache
+
+          cd /home/sipanela/SIPANELA/frontend
+          npm ci || npm install
+          npm run build
+
+          sudo rsync -av /home/sipanela/SIPANELA/frontend/dist/ /var/www/html/
+          sudo chown -R www-data:www-data /var/www/html
+          sudo nginx -t && sudo systemctl reload nginx
