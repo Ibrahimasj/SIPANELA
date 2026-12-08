@@ -38,6 +38,14 @@ const emptyReportStats = [
 		noteClass: 'text-[#1C9B61]',
 	},
 	{
+		label: 'LAPORAN DITOLAK',
+		value: 0,
+		icon: 'x',
+		iconClass: 'bg-rose-100 text-rose-600',
+		note: 'Laporan Ditolak',
+		noteClass: 'text-rose-600',
+	},
+	{
 		label: 'SURVEY LAYANAN',
 		value: 0,
 		icon: 'verified-badge',
@@ -82,7 +90,7 @@ function Dashboard() {
 	const [latestReport, setLatestReport] = useState(null);
 	const [isLoadingReporterData, setIsLoadingReporterData] = useState(false);
 	const [activeTab, setActiveTab] = useState('Mingguan');
-	const [data, setData] = useState({ cards: { masuk: 0, selesai: 0, total: 0 }, chart: [] });
+	const [data, setData] = useState({ cards: { masuk: 0, selesai: 0, ditolak: 0, total: 0 }, chart: [] });
 	const [isLoadingStaffData, setIsLoadingStaffData] = useState(false);
 	const [staffDashboardError, setStaffDashboardError] = useState('');
 	const [assignees, setAssignees] = useState([]);
@@ -107,7 +115,7 @@ function Dashboard() {
 			} catch (error) {
 				if (isActive) {
 					setStaffDashboardError(error.response?.data?.message || 'Gagal memuat data dashboard.');
-					setData({ cards: { masuk: 0, selesai: 0, total: 0 }, chart: [] });
+					setData({ cards: { masuk: 0, selesai: 0, ditolak: 0, total: 0 }, chart: [] });
 				}
 			} finally {
 				if (isActive) setIsLoadingStaffData(false);
@@ -151,7 +159,8 @@ function Dashboard() {
 					{ ...emptyReportStats[0], value: summary.total ?? 0 },
 					{ ...emptyReportStats[1], value: summary.in_process ?? 0 },
 					{ ...emptyReportStats[2], value: summary.completed ?? 0 },
-					{ ...emptyReportStats[3], value: waitingSurveys },
+					{ ...emptyReportStats[3], value: summary.denied ?? 0 },
+					{ ...emptyReportStats[4], value: waitingSurveys },
 				]);
 			} catch (error) {
 				if (isActive) {
@@ -171,8 +180,8 @@ function Dashboard() {
 		};
 	}, [reloadKey, user?.role]);
 
-	const chartPeak = Math.max(1, ...data.chart.map((entry) => Math.max(entry.masuk, entry.selesai)));
-	const chartGridLines = [chartPeak, Math.ceil(chartPeak / 2), 0];
+	const chartPeak = Math.max(1, ...data.chart.map((entry) => Math.max(entry.masuk, entry.selesai, entry.ditolak)));
+	const chartGridLines = [chartPeak, Math.ceil(chartPeak / 3), 0];
 
 	return (
 		<DashboardLayout>
@@ -224,7 +233,7 @@ function Dashboard() {
 					) : (
 					<>
 					{/* Metric Cards Grid */}
-					<div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+					<div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
 						{/* Card 1 */}
 						<div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-xs relative overflow-hidden flex flex-col justify-between">
 							<div className="flex justify-between items-start">
@@ -254,6 +263,19 @@ function Dashboard() {
 						{/* Card 3 */}
 						<div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-xs relative overflow-hidden flex flex-col justify-between">
 							<div className="flex justify-between items-start">
+								<span className="text-xs font-bold text-gray-600 tracking-wider">TOTAL LAPORAN DITOLAK</span>
+								<div className="w-8 h-8 rounded-full bg-rose-50 flex items-center justify-center text-rose-600">
+									<Icon name="x" />
+								</div>
+							</div>
+							<div className="mt-6">
+								<span className="text-4xl font-semibold text-[#0B3C65]">{data.cards.ditolak}</span>
+							</div>
+						</div>
+
+						{/* Card 4 */}
+						<div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-xs relative overflow-hidden flex flex-col justify-between">
+							<div className="flex justify-between items-start">
 								<span className="text-xs font-bold text-gray-600 tracking-wider">TOTAL KESELURUHAN LAPORAN</span>
 								<div className="w-8 h-8 rounded-full bg-amber-50 flex items-center justify-center text-amber-600">
 									<Icon name="exclamation-triangle-fill" />
@@ -280,6 +302,10 @@ function Dashboard() {
 									<span>Laporan Selesai</span>
 								</div>
 								<div className="flex items-center space-x-2">
+									<span className="w-3 h-3 rounded bg-rose-600"></span>
+									<span>Laporan Ditolak</span>
+								</div>
+								<div className="flex items-center space-x-2">
 									<span className="w-3 h-3 rounded bg-gray-300"></span>
 									<span>Laporan Masuk</span>
 								</div>
@@ -290,7 +316,7 @@ function Dashboard() {
 						<div className="relative pt-6 pb-2">
 							{/* Horizontal grid lines */}
 							<div className="absolute inset-x-0 top-6 bottom-10 flex flex-col justify-between pointer-events-none">
-								{chartGridLines.slice(0, 2).map((value, idx) => (
+								{chartGridLines.slice(0, 3).map((value, idx) => (
 									<div key={idx} className="border-b border-dashed border-gray-100 w-full relative">
 										<span className="absolute -top-3 right-0 text-[10px] text-gray-300 font-semibold">{value}</span>
 									</div>
@@ -314,6 +340,13 @@ function Dashboard() {
 													className="w-3.5 bg-[#0B3C65] rounded-t-md transition-all duration-300 group-hover:bg-blue-900"
 													style={{ height: `${Math.max((item.selesai / chartPeak) * 100, 4)}%` }}
 													title={`Laporan Selesai: ${item.selesai}`}
+												></div>
+											)}
+											{item.ditolak > 0 && (
+												<div
+													className="w-3.5 bg-rose-600 rounded-t-md transition-all duration-300 group-hover:bg-rose-900"
+													style={{ height: `${Math.max((item.ditolak / chartPeak) * 100, 4)}%` }}
+													title={`Laporan Ditolak: ${item.ditolak}`}
 												></div>
 											)}
 										</div>
