@@ -94,7 +94,7 @@ const columns = ({ onViewBeritaAcara }) => [
         enableGlobalFilter: false,
         cell: ({ row }) => {
             const report = row.original;
-            const isComplete = report.status?.toLowerCase() === 'selesai';
+            const isComplete = (report.status?.toLowerCase() === 'selesai' || report.status?.toLowerCase() === 'ditolak');
 
             return (
                 <button
