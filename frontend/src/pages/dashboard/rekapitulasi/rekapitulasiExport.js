@@ -39,6 +39,7 @@ export function openBeritaAcara(report) {
         ['Lokasi Kejadian', report.lokasi],
         ['Waktu Laporan', formatDocumentDate(report.waktu)],
         ['Waktu Kejadian', formatDocumentDate(report.waktu_kejadian)],
+        ['Status Laporan', formatDocumentDate(report.status)],
         ['Catatan Penanganan', report.detail],
         ['Hasil Akhir', report.hasilAkhir],
     ];
