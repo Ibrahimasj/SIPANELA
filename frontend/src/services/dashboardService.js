@@ -22,6 +22,7 @@ export function buildDashboardData(reports, period, now = new Date()) {
 		cards: {
 			masuk: reportsInPeriod.filter((report) => activeStatuses.has(report.status)).length,
 			selesai: reportsInPeriod.filter((report) => report.status === 'selesai').length,
+			ditolak: reportsInPeriod.filter((report) => report.status === 'ditolak').length,
 			total: reportsInPeriod.length,
 		},
 		chart,
@@ -40,6 +41,7 @@ function createChart(period, now) {
 			start: addDays(startOfWeek, index),
 			masuk: 0,
 			selesai: 0,
+			ditolak: 0,
 		}));
 	}
 
@@ -54,6 +56,7 @@ function createChart(period, now) {
 			start: new Date(year, month, index * 7 + 1),
 			masuk: 0,
 			selesai: 0,
+			ditolak: 0,
 		}));
 	}
 
@@ -63,6 +66,7 @@ function createChart(period, now) {
 			start: new Date(now.getFullYear(), index, 1),
 			masuk: 0,
 			selesai: 0,
+			ditolak: 0,
 		}));
 }
 
@@ -85,6 +89,7 @@ function addReportToChart(report, chart, period, now) {
 
 	if (activeStatuses.has(report.status)) chart[index].masuk += 1;
 	if (report.status === 'selesai') chart[index].selesai += 1;
+	if (report.status === 'ditolak') chart[index].ditolak += 1;
 	return true;
 }
 

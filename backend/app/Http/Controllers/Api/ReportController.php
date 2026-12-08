@@ -147,6 +147,7 @@ class ReportController extends Controller
             'total' => $reports->count(),
             'in_process' => $reports->whereIn('status', ['menunggu', 'diverifikasi', 'investigasi'])->count(),
             'completed' => $reports->where('status', 'selesai')->count(),
+            'denied' => $reports->where('status', 'ditolak')->count(),
         ];
 
         return ApiResponse::success([
